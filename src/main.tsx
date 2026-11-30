@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import './index.css'
 import { ThreatProvider } from './context/ThreatContext'
-import { Layout, MapView, VulnerabilitiesPage, ThreatIntelPage, DataBreachPage, TriagePage } from './pages'
+import { Layout, MapView, VulnerabilitiesPage, ThreatIntelPage, DataBreachPage, TriagePage, StackPage } from './pages'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,6 +16,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/threat-intel" element={<ThreatIntelPage />} />
             <Route path="/breaches" element={<DataBreachPage />} />
             <Route path="/triage" element={<TriagePage />} />
+            <Route path="/stack" element={<StackPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

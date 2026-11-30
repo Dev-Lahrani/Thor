@@ -4,3 +4,4 @@ export { VulnerabilitiesPage } from './VulnerabilitiesPage';
 export { ThreatIntelPage } from './ThreatIntelPage';
 export { DataBreachPage } from './DataBreachPage';
 export { TriagePage } from './TriagePage';
+export { StackPage } from './StackPage';

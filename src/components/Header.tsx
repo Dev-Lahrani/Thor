@@ -10,11 +10,15 @@ import {
   Database,
   ShieldAlert,
   ScanSearch,
+  Layers,
   Fish,
   Radio,
 } from 'lucide-react';
 import type { FilterState, ThreatCategory, ThreatEvent } from '../types';
 import { CATEGORY_INFO, CATEGORY_ORDER } from '../utils/helpers';
+import { useThreat } from '../context/ThreatContext';
+import { useStackText } from '../hooks/useStack';
+import { matchStack, parseStack } from '../utils/stack';
 
 interface HeaderProps {
   filters: FilterState;
@@ -39,6 +43,7 @@ const NAV_ITEMS = [
   { to: '/threat-intel', label: 'Intel', icon: Radar },
   { to: '/breaches', label: 'Breaches', icon: Database },
   { to: '/triage', label: 'Triage', icon: ScanSearch },
+  { to: '/stack', label: 'Stack', icon: Layers },
 ];
 
 export const Header: React.FC<HeaderProps> = ({
@@ -51,6 +56,13 @@ export const Header: React.FC<HeaderProps> = ({
   kevCount,
 }) => {
   const location = useLocation();
+  // "Act now" badge for the Stack tab, so stack exposure is visible from any page
+  const { kevAll, cves } = useThreat();
+  const [stackText] = useStackText();
+  const stackAlerts = useMemo(
+    () => matchStack(parseStack(stackText), kevAll, cves).filter(m => m.urgency === 3).length,
+    [stackText, kevAll, cves]
+  );
   // Only show filter toggles for categories that actually appear in the data —
   // phishing/breach entries are never emitted as map events, so toggles for
   // them would do nothing.
@@ -94,6 +106,11 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{label}</span>
+                {to === '/stack' && stackAlerts > 0 && (
+                  <span className="ml-0.5 px-1 rounded-sm bg-crit text-bg text-[9.5px] font-bold leading-[14px]" title={`${stackAlerts} stack item(s) need action`}>
+                    {stackAlerts}
+                  </span>
+                )}
               </Link>
             );
           })}
