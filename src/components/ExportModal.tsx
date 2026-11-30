@@ -2,6 +2,7 @@ import React from 'react';
 import { Download, Share2, X, FileJson, FileSpreadsheet, Link2, Copy, Check } from 'lucide-react';
 import type { ThreatEvent, CveRecord, KevEntry, IocIndicator, BreachRecord } from '../types';
 import { buildCsv } from '../utils/csv';
+import { buildSuricataRules, buildStixBundle } from '../utils/ioc';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -75,6 +76,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       .map(i => `# ${i.threat} (${i.source})${i.countryName ? ` - ${i.countryName}` : ''}\n${i.value}`)
       .join('\n');
     downloadBlob(new Blob([lines], { type: 'text/plain' }), 'thor-ip-blocklist.txt');
+  };
+
+  const exportSuricata = () => {
+    downloadBlob(new Blob([buildSuricataRules(iocs)], { type: 'text/plain' }), 'thor-suricata.rules');
+  };
+
+  const exportStix = () => {
+    exportToJSON(buildStixBundle(iocs), 'thor-iocs.stix.json');
   };
 
   const shareLink = selectedEvent
@@ -196,31 +205,41 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             )}
 
             {/* Quick Actions */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => exportToJSON(kev, 'thor-kev.json')}
-                className="p-3.5 bg-red-500/10 hover:bg-red-500/15 rounded-xl transition-all duration-300 text-red-400 text-sm font-medium border border-red-500/20 hover:border-red-500/30"
-              >
-                Export KEV Catalog
+            <div>
+              <label className="stat-label mb-2 block">Catalogs & indicators</label>
+              <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => exportToJSON(kev, 'thor-kev.json')} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+                <span className="block font-mono text-[11px] uppercase tracking-wide text-ink">KEV catalog</span>
+                <span className="block text-[10.5px] text-dim mt-0.5">JSON</span>
               </button>
-              <button
-                onClick={exportBlocklist}
-                className="p-3.5 bg-low/10 hover:bg-low/15 rounded-xl transition-all duration-300 text-low text-sm font-medium border border-low/20 hover:border-low/30"
-              >
-                Export IP Blocklist
+              <button onClick={exportKevCsv} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+                <span className="block font-mono text-[11px] uppercase tracking-wide text-ink">KEV catalog</span>
+                <span className="block text-[10.5px] text-dim mt-0.5">CSV</span>
               </button>
-              <button
-                onClick={exportKevCsv}
-                className="p-3.5 bg-orange-500/10 hover:bg-orange-500/15 rounded-xl transition-all duration-300 text-orange-400 text-sm font-medium border border-orange-500/20 hover:border-orange-500/30"
-              >
-                KEV as CSV
+              <button onClick={exportIocsCsv} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+                <span className="block font-mono text-[11px] uppercase tracking-wide text-ink">IOCs</span>
+                <span className="block text-[10.5px] text-dim mt-0.5">CSV</span>
               </button>
-              <button
-                onClick={exportIocsCsv}
-                className="p-3.5 bg-pink-500/10 hover:bg-pink-500/15 rounded-xl transition-all duration-300 text-pink-400 text-sm font-medium border border-pink-500/20 hover:border-pink-500/30"
-              >
-                IOCs as CSV
+              <button onClick={exportBlocklist} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+                <span className="block font-mono text-[11px] uppercase tracking-wide text-ink">IP blocklist</span>
+                <span className="block text-[10.5px] text-dim mt-0.5">plain text, one per line</span>
               </button>
+              </div>
+            </div>
+
+            {/* Detection-engineering formats */}
+            <div>
+              <label className="stat-label mb-2 block">Detection formats</label>
+              <div className="grid grid-cols-2 gap-2">
+              <button onClick={exportSuricata} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+                <span className="block font-mono text-[11px] uppercase tracking-wide text-ink">Suricata rules</span>
+                <span className="block text-[10.5px] text-dim mt-0.5">alert rules for C2 + attacker IPs</span>
+              </button>
+              <button onClick={exportStix} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+                <span className="block font-mono text-[11px] uppercase tracking-wide text-ink">STIX 2.1 bundle</span>
+                <span className="block text-[10.5px] text-dim mt-0.5">indicator objects for TIPs / MISP</span>
+              </button>
+              </div>
             </div>
           </div>
 
