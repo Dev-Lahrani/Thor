@@ -13,6 +13,7 @@ const DataBreachPage = lazy(() => import('./pages/DataBreachPage').then(m => ({ 
 const TriagePage = lazy(() => import('./pages/TriagePage').then(m => ({ default: m.TriagePage })))
 const StackPage = lazy(() => import('./pages/StackPage').then(m => ({ default: m.StackPage })))
 const BriefPage = lazy(() => import('./pages/BriefPage').then(m => ({ default: m.BriefPage })))
+const PriorityPage = lazy(() => import('./pages/PriorityPage').then(m => ({ default: m.PriorityPage })))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -27,6 +28,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/triage" element={<TriagePage />} />
             <Route path="/stack" element={<StackPage />} />
             <Route path="/brief" element={<BriefPage />} />
+            <Route path="/priority" element={<PriorityPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
