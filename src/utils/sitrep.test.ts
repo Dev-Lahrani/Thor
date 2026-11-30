@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { buildSitrep } from './sitrep';
 import { computePressure } from './pressure';
 import type { CveRecord, IocIndicator, KevEntry } from '../types';
-import type { StackMatch } from './stack';
+import { parseStack, type StackMatch } from './stack';
+import { buildPriorityQueue } from './ssvc';
 
 const now = new Date('2026-06-30T12:00:00Z');
 const kev = [
@@ -42,6 +43,16 @@ describe('buildSitrep', () => {
   it('groups C2 by family with defanged IPs and excludes non-C2 indicators', () => {
     expect(md).toContain('- **QakBot** (2): `1[.]2[.]3[.]4`, `5[.]6[.]7[.]8`');
     expect(md).not.toContain('9[.]9[.]9[.]9');
+  });
+
+  it('adds an SSVC Act section when given the priority queue', () => {
+    const rce = { ...kev[0], vulnerabilityName: 'Acme Gateway Unauthenticated Remote Code Execution', shortDescription: '' };
+    const priority = buildPriorityQueue({ kev: [rce], cves: [], epss: { 'CVE-2026-1111': { epss: 0.5, percentile: 0.99 } }, stack: parseStack('acme'), now });
+    const out = buildSitrep({ now, pressure, kev, cves, iocs, priority });
+    expect(out).toContain('SSVC: **1 Act**, 0 Attend across 1 tracked vulnerabilities.');
+    expect(out).toContain('## SSVC: Act');
+    expect(out).toContain('| CVE-2026-1111 | Acme Gate\\|way — Acme Gateway Unauthenticated Remote Code Execution | exploited, automatable, total impact, in your stack | 50.0% | 2026-07-02 |');
+    expect(md).not.toContain('## SSVC: Act');
   });
 
   it('summarises changes since the last brief', () => {

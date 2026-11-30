@@ -8,6 +8,7 @@ import { buildSitrep } from '../utils/sitrep';
 import { matchStack, parseStack } from '../utils/stack';
 import { useStackText } from '../hooks/useStack';
 import { KevPulse } from '../components/KevPulse';
+import { buildPriorityQueue } from '../utils/ssvc';
 
 const LEVEL_STYLE: Record<PressureLevel, { text: string; bg: string; label: string; color: string }> = {
   low: { text: 'text-low', bg: 'bg-low', label: 'Low', color: 'var(--color-low)' },
@@ -20,7 +21,7 @@ const LEVEL_STYLE: Record<PressureLevel, { text: string; bg: string; label: stri
 const SEGMENTS = 25;
 
 export const BriefPage: React.FC = () => {
-  const { kev, kevAll, cves, iocs, lastUpdated } = useThreat();
+  const { kev, kevAll, cves, iocs, epss, lastUpdated } = useThreat();
   const [stackText] = useStackText();
   const [includeStack, setIncludeStack] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -48,6 +49,11 @@ export const BriefPage: React.FC = () => {
   }, [kev, diff.newKev]);
   const stack = useMemo(() => matchStack(parseStack(stackText), kevAll, cves), [stackText, kevAll, cves]);
 
+  const priority = useMemo(() => {
+    const items = parseStack(stackText);
+    return buildPriorityQueue({ kev, cves, epss, stack: includeStack && items.length ? items : null, now: lastUpdated ?? undefined });
+  }, [kev, cves, epss, stackText, includeStack, lastUpdated]);
+
   const sitrep = useMemo(
     () =>
       buildSitrep({
@@ -58,8 +64,9 @@ export const BriefPage: React.FC = () => {
         iocs,
         diff,
         stack: includeStack ? stack : undefined,
+        priority,
       }),
-    [lastUpdated, pressure, kev, cves, iocs, diff, stack, includeStack],
+    [lastUpdated, pressure, kev, cves, iocs, diff, stack, includeStack, priority],
   );
 
   const copySitrep = async () => {

@@ -8,6 +8,7 @@ import type { CveRecord, IocIndicator, KevEntry } from '../types';
 import type { PressureReading } from './pressure';
 import type { SnapshotDiff } from './snapshot';
 import type { StackMatch } from './stack';
+import type { SsvcAssessment } from './ssvc';
 import { kevDueStatus } from './kev';
 import { defang } from './ioc';
 
@@ -19,6 +20,8 @@ export interface SitrepInput {
   iocs: IocIndicator[];
   diff?: SnapshotDiff | null;
   stack?: StackMatch[];
+  /** SSVC priority queue; its 'Act' items get their own section */
+  priority?: SsvcAssessment[];
 }
 
 const DAY = 86_400_000;
@@ -32,7 +35,7 @@ function md(text: string): string {
   return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
 }
 
-export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack }: SitrepInput): string {
+export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack, priority }: SitrepInput): string {
   const out: string[] = [];
   const level = pressure.level.toUpperCase();
   const delta = diff?.scoreDelta ? ` (${diff.scoreDelta > 0 ? '▲' : '▼'}${Math.abs(diff.scoreDelta)} since last brief)` : '';
@@ -61,12 +64,29 @@ export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack }: Sit
           : `- Your stack (${stack.length} items): no recent exploitation found.`,
     );
   }
+  const act = (priority ?? []).filter(a => a.decision === 'act');
+  if (priority) out.push(`- SSVC: **${act.length} Act**, ${priority.filter(a => a.decision === 'attend').length} Attend across ${priority.length} tracked vulnerabilities.`);
   out.push(`- ${crit.length} critical (CVSS 9+) CVEs published in the last 3 days.`);
   out.push(`- ${c2.length} active botnet C2 server${c2.length === 1 ? '' : 's'} tracked by Feodo.`);
   if (diff?.since && diff.newKev.length + diff.newCves.length + diff.newC2.length + diff.goneC2.length > 0) {
     out.push(`- Since last brief: +${diff.newKev.length} KEV, +${diff.newCves.length} CVEs, +${diff.newC2.length} / -${diff.goneC2.length} C2.`);
   }
   out.push('');
+
+  if (act.length) {
+    out.push('## SSVC: Act');
+    out.push('| CVE | Vulnerability | Why | EPSS | KEV due |');
+    out.push('|---|---|---|---|---|');
+    for (const a of act.slice(0, 15)) {
+      const why = [a.inputs.automatable ? 'automatable' : '', a.inputs.impact === 'total' ? 'total impact' : '', a.stackHits.length ? 'in your stack' : '']
+        .filter(Boolean)
+        .join(', ');
+      const due = a.kev ? `${a.kev.dueDate}${a.due?.state === 'overdue' ? ' (overdue)' : ''}` : '—';
+      out.push(`| ${a.id} | ${md(a.title)} | exploited, ${why} | ${a.epss ? `${(a.epss.epss * 100).toFixed(1)}%` : '—'} | ${due} |`);
+    }
+    if (act.length > 15) out.push(`\n…and ${act.length - 15} more in Thor → Priority.`);
+    out.push('');
+  }
 
   if (actNow.length || exposed.length) {
     out.push('## Your stack');

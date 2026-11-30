@@ -18,6 +18,7 @@ import type { ThreatEvent } from '../types';
 import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
 import { matchStack, parseStack } from '../utils/stack';
+import { buildPriorityQueue } from '../utils/ssvc';
 
 interface HeaderProps {
   onRefresh: () => void;
@@ -47,12 +48,17 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const location = useLocation();
   // "Act now" badge for the Stack tab, so stack exposure is visible from any page
-  const { kevAll, cves } = useThreat();
+  const { kevAll, kev, cves, epss } = useThreat();
   const [stackText] = useStackText();
   const stackAlerts = useMemo(
     () => matchStack(parseStack(stackText), kevAll, cves).filter(m => m.urgency === 3).length,
     [stackText, kevAll, cves]
   );
+  // SSVC "Act" count for the Priority tab
+  const actCount = useMemo(() => {
+    const items = parseStack(stackText);
+    return buildPriorityQueue({ kev, cves, epss, stack: items.length ? items : null }).filter(a => a.decision === 'act').length;
+  }, [stackText, kev, cves, epss]);
   // Statistics
   const totalEvents = events.length;
   const criticalCount = events.filter(d => d.severity === 'critical').length;
@@ -89,6 +95,11 @@ export const Header: React.FC<HeaderProps> = ({
                 {to === '/stack' && stackAlerts > 0 && (
                   <span className="ml-0.5 px-1 rounded-sm bg-crit text-bg text-[9.5px] font-bold leading-[14px]" title={`${stackAlerts} stack item(s) need action`}>
                     {stackAlerts}
+                  </span>
+                )}
+                {to === '/priority' && actCount > 0 && (
+                  <span className="ml-0.5 px-1 rounded-sm border border-crit text-crit text-[9.5px] font-bold leading-[12px]" title={`${actCount} SSVC "Act" decision(s)`}>
+                    {actCount}
                   </span>
                 )}
               </Link>
