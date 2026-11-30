@@ -31,9 +31,12 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
   }
 
   return (
-    <div className="fixed top-20 right-4 z-50 w-80">
+    // Anchored bottom-right above the footer (flex-col-reverse keeps the bell
+    // at the bottom and stacks toasts upward) so it never covers page headers.
+    // The wrapper ignores pointer events; only its children are clickable.
+    <div className="fixed bottom-12 right-4 z-50 w-80 flex flex-col-reverse gap-2 pointer-events-none">
       {/* Notification Bell */}
-      <div className="flex items-center justify-end gap-2 mb-2">
+      <div className="flex items-center justify-end gap-2 pointer-events-auto">
         <button
           onClick={onToggleSound}
           className="p-2 glass rounded-lg hover:bg-white/10 transition-colors"
@@ -60,7 +63,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
 
       {/* Notification List */}
       {isExpanded && (
-        <div className="glass-darker rounded overflow-hidden animate-slide-in">
+        <div className="glass-darker rounded overflow-hidden animate-slide-in pointer-events-auto">
           <div className="p-3 border-b border-white/10 flex items-center justify-between">
             <span className="text-sm font-medium text-white">
               Notifications ({notifications.length})
@@ -133,7 +136,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
 
       {/* Auto-show latest critical notification */}
       {!isExpanded && unreadCount > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-2 pointer-events-auto">
           {recentNotifications.slice(0, 2).filter(n => !n.read).map((notification) => {
             const severity = notification.event.severity || 'low';
             const colors = SEVERITY_COLORS[severity];

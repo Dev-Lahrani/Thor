@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useThreat } from '../context/ThreatContext';
 import type { SeverityLevel } from '../types';
-import { SEVERITY_COLORS, formatDate, formatRelativeTime } from '../utils/helpers';
+import { SEVERITY_COLORS, cnaLabel, formatDate, formatRelativeTime } from '../utils/helpers';
 import { sessionBaseline } from '../utils/snapshot';
 import { decodeCvssVector, type MetricRisk } from '../utils/cvss';
 import { kevDueStatus, summarizeKevDue, topKevVendors, type KevDueState } from '../utils/kev';
@@ -213,7 +213,15 @@ export const VulnerabilitiesPage: React.FC = () => {
                     >
                       <td className="px-4 py-3 font-mono text-accent">{cve.id}</td>
                       <td className="px-4 py-3 text-gray-300 max-w-[200px] truncate">
-                        {cve.vendors.length > 0 ? cve.vendors.join(', ') : '—'}
+                        {cve.vendors.length > 0 ? (
+                          cve.vendors.join(', ')
+                        ) : (
+                          // NVD hasn't attached CPE product data yet — show the
+                          // reporting CNA instead of a bare dash
+                          <span className="text-dim font-mono text-[11px]" title="No CPE data yet — reported by this CNA">
+                            {cnaLabel(cve.sourceIdentifier)}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span className="font-mono text-white">{cve.cvssScore.toFixed(1)}</span>

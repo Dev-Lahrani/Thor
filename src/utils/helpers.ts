@@ -136,3 +136,17 @@ export function coordsToMapPosition(lon: number, lat: number): { x: number; y: n
   const y = ((90 - lat) / 180) * 500;
   return { x, y };
 }
+
+/**
+ * Short label for a CVE's reporting CNA, used when NVD hasn't attached CPE
+ * vendor data yet. NVD's `sourceIdentifier` is usually an email
+ * ("psirt@paloaltonetworks.com") but some CNAs use an opaque UUID.
+ */
+export function cnaLabel(sourceIdentifier?: string): string {
+  const s = (sourceIdentifier ?? '').trim().toLowerCase();
+  if (!s) return '—';
+  const at = s.lastIndexOf('@');
+  if (at >= 0 && at < s.length - 1) return `via ${s.slice(at + 1)}`;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(s)) return 'via CNA (unlisted)';
+  return `via ${s}`;
+}
