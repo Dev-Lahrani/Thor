@@ -12,3 +12,4 @@ export { StatsOverlay } from './StatsOverlay';
 export { ThreatTrends } from './ThreatTrends';
 export { Globe3D } from './Globe3D';
 export { ShortcutsHelp } from './ShortcutsHelp';
+export { CategoryFilters } from './CategoryFilters';

@@ -6,6 +6,7 @@ import {
   SearchBar,
   TimelineView,
   StatsOverlay,
+  CategoryFilters,
 } from '../components';
 import { useThreat } from '../context/ThreatContext';
 import { AlertTriangle, Settings, Download, BarChart3, Clock, List, TrendingUp, Globe } from 'lucide-react';
@@ -51,6 +52,7 @@ export const MapView: React.FC = () => {
             onSelectEvent={selectEvent}
             onSelectIoc={handleSelectIoc}
           />
+          <CategoryFilters />
         </div>
 
         <div className="flex items-center gap-2">

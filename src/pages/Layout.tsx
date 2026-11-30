@@ -19,7 +19,6 @@ export const Layout: React.FC = () => {
     lastUpdated,
     feedStatus,
     selectedEvent,
-    filters,
     filteredEvents,
     notifications,
     settings,
@@ -27,7 +26,6 @@ export const Layout: React.FC = () => {
     isExportOpen,
     showTrends,
     showGlobe,
-    toggleFilter,
     refresh,
     selectEvent,
     dismissNotification,
@@ -95,8 +93,6 @@ export const Layout: React.FC = () => {
   return (
     <div className="h-screen w-screen flex flex-col bg-bg overflow-hidden">
       <Header
-        filters={filters}
-        onFilterChange={toggleFilter}
         onRefresh={() => void refresh()}
         lastUpdated={lastUpdated}
         loading={loading}

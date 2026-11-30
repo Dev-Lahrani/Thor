@@ -138,14 +138,14 @@ export const VulnerabilitiesPage: React.FC = () => {
 
       {/* Filters */}
       <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex items-center gap-1.5 bg-white/5 rounded-lg p-1">
+        <div className="flex items-center gap-0.5 border-b border-line" role="tablist" aria-label="Severity">
           {sevFilters.map(({ value, label }) => (
             <button
               key={value}
+              role="tab"
+              aria-selected={sevFilter === value}
               onClick={() => setSevFilter(value)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                sevFilter === value ? 'bg-white/10 text-accent' : 'text-gray-400 hover:text-white'
-              }`}
+              className={`tab-aegis ${sevFilter === value ? 'active' : ''} px-3 py-1.5`}
             >
               {label}
             </button>
@@ -154,10 +154,9 @@ export const VulnerabilitiesPage: React.FC = () => {
 
         <button
           onClick={() => setShowOnlyKev(!showOnlyKev)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
-            showOnlyKev
-              ? 'bg-red-500/15 text-red-400 border-red-500/40'
-              : 'bg-white/[0.03] text-gray-400 border-white/10 hover:text-white'
+          aria-pressed={showOnlyKev}
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded border border-l-2 font-mono text-[11px] uppercase tracking-wide transition-colors ${
+            showOnlyKev ? 'bg-surface text-crit border-line border-l-crit' : 'bg-transparent text-muted border-line hover:text-ink'
           }`}
         >
           <ShieldAlert className="w-3.5 h-3.5" />
@@ -172,7 +171,7 @@ export const VulnerabilitiesPage: React.FC = () => {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Filter by CVE id or vendor..."
-            className="w-full pl-9 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent/50"
+            className="input-field w-full !pl-9"
           />
         </div>
       </div>
