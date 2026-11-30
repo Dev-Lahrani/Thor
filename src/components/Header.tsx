@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   ScanSearch,
   Layers,
+  Gauge,
   Fish,
   Radio,
 } from 'lucide-react';
@@ -44,6 +45,7 @@ const NAV_ITEMS = [
   { to: '/breaches', label: 'Breaches', icon: Database },
   { to: '/triage', label: 'Triage', icon: ScanSearch },
   { to: '/stack', label: 'Stack', icon: Layers },
+  { to: '/brief', label: 'Brief', icon: Gauge },
 ];
 
 export const Header: React.FC<HeaderProps> = ({

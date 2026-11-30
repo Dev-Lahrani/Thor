@@ -26,6 +26,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { keys: ['4'], label: 'Breaches', action: { type: 'navigate', to: '/breaches' } },
   { keys: ['5'], label: 'Triage (paste & match)', action: { type: 'navigate', to: '/triage' } },
   { keys: ['6'], label: 'Stack watch', action: { type: 'navigate', to: '/stack' } },
+  { keys: ['7'], label: 'Brief (pressure index & SITREP)', action: { type: 'navigate', to: '/brief' } },
   { keys: ['/'], label: 'Focus search / filter', action: { type: 'focus-search' } },
   { keys: ['r'], label: 'Refresh feeds', action: { type: 'refresh' } },
   { keys: ['e'], label: 'Export', action: { type: 'export' } },
