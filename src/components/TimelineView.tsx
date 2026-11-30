@@ -95,7 +95,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                       setIsDropdownOpen(false);
                     }}
                     className={`w-full px-3 py-1.5 text-left text-sm hover:bg-white/10 transition-colors ${
-                      timeFilter === filter ? 'text-neon-cyan' : 'text-gray-300'
+                      timeFilter === filter ? 'text-accent' : 'text-gray-300'
                     }`}
                   >
                     {timeFilterLabels[filter]}
@@ -121,13 +121,13 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         ) : (
           <div className="relative">
             {/* Timeline line */}
-            <div className="absolute left-3 top-0 bottom-0 w-px bg-gradient-to-b from-neon-cyan/50 via-neon-purple/30 to-transparent" />
+            <div className="absolute left-3 top-0 bottom-0 w-px bg-b" />
 
             {Object.entries(groupedEvents).map(([timeKey, eventsInGroup]) => (
               <div key={timeKey} className="relative mb-4">
                 {/* Time marker */}
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-2 h-2 rounded-full bg-neon-cyan relative z-10" />
+                  <div className="w-2 h-2 rounded-full bg-accent relative z-10" />
                   <span className="text-xs text-gray-500 font-mono">{timeKey}</span>
                 </div>
 

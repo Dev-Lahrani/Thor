@@ -56,8 +56,8 @@ export const VulnerabilitiesPage: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neon-red/20 to-orange-500/10 flex items-center justify-center border border-neon-red/20">
-              <Bug className="w-4 h-4 text-neon-red" />
+            <div className="w-9 h-9 rounded-xl bg-br flex items-center justify-center border border-crit/20">
+              <Bug className="w-4 h-4 text-crit" />
             </div>
             Vulnerabilities
           </h2>
@@ -75,8 +75,8 @@ export const VulnerabilitiesPage: React.FC = () => {
           )}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/5">
             <div className="relative">
-              <div className="w-2 h-2 rounded-full bg-neon-cyan" />
-              <div className="absolute inset-0 w-2 h-2 rounded-full bg-neon-cyan animate-ping opacity-50" />
+              <div className="w-2 h-2 rounded-full bg-accent" />
+              <div className="absolute inset-0 w-2 h-2 rounded-full bg-accent animate-ping opacity-50" />
             </div>
             <span className="text-xs font-medium text-gray-400">
               <span className="text-white font-bold text-sm">{kev.length}</span> actively exploited
@@ -93,7 +93,7 @@ export const VulnerabilitiesPage: React.FC = () => {
               key={value}
               onClick={() => setSevFilter(value)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                sevFilter === value ? 'bg-white/10 text-neon-cyan' : 'text-gray-400 hover:text-white'
+                sevFilter === value ? 'bg-white/10 text-accent' : 'text-gray-400 hover:text-white'
               }`}
             >
               {label}
@@ -120,7 +120,7 @@ export const VulnerabilitiesPage: React.FC = () => {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Filter by CVE id or vendor..."
-            className="w-full pl-9 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-neon-cyan/50"
+            className="w-full pl-9 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent/50"
           />
         </div>
       </div>
@@ -156,7 +156,7 @@ export const VulnerabilitiesPage: React.FC = () => {
                       key={cve.id}
                       className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
                     >
-                      <td className="px-4 py-3 font-mono text-neon-cyan">{cve.id}</td>
+                      <td className="px-4 py-3 font-mono text-accent">{cve.id}</td>
                       <td className="px-4 py-3 text-gray-300 max-w-[200px] truncate">
                         {cve.vendors.length > 0 ? cve.vendors.join(', ') : '—'}
                       </td>
@@ -194,7 +194,7 @@ export const VulnerabilitiesPage: React.FC = () => {
                           href={`https://nvd.nist.gov/vuln/detail/${cve.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-neon-cyan transition-colors"
+                          className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-accent transition-colors"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
@@ -211,7 +211,7 @@ export const VulnerabilitiesPage: React.FC = () => {
       {/* KEV highlight cards */}
       <div>
         <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-neon-red" />
+          <ShieldAlert className="w-4 h-4 text-crit" />
           Known Exploited Vulnerabilities
           <span className="text-xs text-gray-500 font-normal">(newest first)</span>
         </h3>
@@ -219,7 +219,7 @@ export const VulnerabilitiesPage: React.FC = () => {
           {kev.slice(0, 9).map(k => (
             <div key={k.cveID} className="glass-card rounded-xl p-4 border border-white/[0.06]">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-sm text-neon-red">{k.cveID}</span>
+                <span className="font-mono text-sm text-crit">{k.cveID}</span>
                 {k.knownRansomwareCampaignUse === 'Known' && (
                   <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30 font-bold uppercase">
                     <Skull className="w-3 h-3" />
@@ -234,7 +234,7 @@ export const VulnerabilitiesPage: React.FC = () => {
                 <CalendarClock className="w-3 h-3" />
                 <span>Added {formatDate(k.dateAdded)}</span>
                 <span>•</span>
-                <span className="text-neon-orange">Due {formatDate(k.dueDate)}</span>
+                <span className="text-high">Due {formatDate(k.dueDate)}</span>
               </div>
               <div className="p-2 bg-white/[0.03] rounded-lg">
                 <span className="text-[9px] text-gray-500 uppercase tracking-wider">Required Action</span>

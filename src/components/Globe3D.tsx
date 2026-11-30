@@ -39,7 +39,7 @@ const Earth: React.FC<{ autoRotate: boolean }> = ({ autoRotate }) => {
   return (
     <Sphere ref={meshRef} args={[2, 64, 64]}>
       <meshStandardMaterial
-        color="#1a1a2e"
+        color="#141311"
         roughness={0.8}
         metalness={0.2}
         wireframe={false}
@@ -62,7 +62,7 @@ const GlobeGrid: React.FC = () => {
         points.push([vec.x, vec.y, vec.z]);
       }
       lines.push(
-        <Line key={`lat-${lat}`} points={points} color="#00f5ff" lineWidth={0.5} opacity={0.15} transparent />
+        <Line key={`lat-${lat}`} points={points} color="#8c887e" lineWidth={0.5} opacity={0.15} transparent />
       );
     }
 
@@ -74,7 +74,7 @@ const GlobeGrid: React.FC = () => {
         points.push([vec.x, vec.y, vec.z]);
       }
       lines.push(
-        <Line key={`lon-${lon}`} points={points} color="#00f5ff" lineWidth={0.5} opacity={0.15} transparent />
+        <Line key={`lon-${lon}`} points={points} color="#8c887e" lineWidth={0.5} opacity={0.15} transparent />
       );
     }
 
@@ -95,7 +95,7 @@ const ThreatMarker: React.FC<{
   const [lon, lat] = event.coordinates;
   const position = latLonToVector3(lat, lon, 2.1);
 
-  const color = CATEGORY_INFO[event.category]?.color || '#ef4444';
+  const color = CATEGORY_INFO[event.category]?.color || '#e4493f';
   const size = event.severity === 'critical' ? 0.08 :
                event.severity === 'high' ? 0.065 :
                event.severity === 'medium' ? 0.05 : 0.04;
@@ -128,7 +128,7 @@ const ThreatMarker: React.FC<{
             <div className="font-medium text-white">{event.title.slice(0, 30)}...</div>
             <div className="text-gray-400">{event.category}</div>
             {event.magnitudeLabel && (
-              <div className="text-neon-cyan font-mono">{event.magnitudeLabel}</div>
+              <div className="text-accent font-mono">{event.magnitudeLabel}</div>
             )}
           </div>
         </Html>
@@ -147,7 +147,7 @@ const GlobeScene: React.FC<{
     <>
       <ambientLight intensity={0.3} />
       <pointLight position={[10, 10, 10]} intensity={1} />
-      <pointLight position={[-10, -10, -10]} intensity={0.5} color="#bf00ff" />
+      <pointLight position={[-10, -10, -10]} intensity={0.5} color="#e8711f" />
 
       <Earth autoRotate={autoRotate} />
       <GlobeGrid />
@@ -188,7 +188,7 @@ export const Globe3D: React.FC<Globe3DProps> = ({
       {/* Header */}
       <div className="p-4 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <GlobeIcon className="w-5 h-5 text-neon-cyan" />
+          <GlobeIcon className="w-5 h-5 text-accent" />
           <h2 className="text-lg font-bold text-white">3D Threat Globe</h2>
           <span className="text-xs text-gray-500">Showing {Math.min(events.length, 100)} signals</span>
         </div>

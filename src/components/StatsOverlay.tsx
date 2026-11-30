@@ -50,7 +50,7 @@ export const StatsOverlay: React.FC<StatsOverlayProps> = ({
     <div className="absolute top-20 left-4 z-20 space-y-3 w-72">
       <div className="glass-darker rounded-2xl p-5 animate-slide-in border border-white/5 shadow-xl">
         <h3 className="text-[10px] text-gray-500 uppercase tracking-[0.15em] font-semibold mb-4 flex items-center gap-2">
-          <Activity className="w-3.5 h-3.5 text-neon-cyan" />
+          <Activity className="w-3.5 h-3.5 text-accent" />
           Threat Statistics
         </h3>
 
@@ -59,11 +59,11 @@ export const StatsOverlay: React.FC<StatsOverlayProps> = ({
             <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">Total Signals</span>
             <div className="flex items-center gap-2">
               <span className="text-xl font-bold font-mono text-white">{events.length}</span>
-              <div className="w-1.5 h-1.5 rounded-full bg-neon-cyan animate-pulse" />
+              <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
             </div>
           </div>
 
-          <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+          <div className="h-px bg-r" />
 
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-400 flex items-center gap-2">
@@ -77,12 +77,12 @@ export const StatsOverlay: React.FC<StatsOverlayProps> = ({
 
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-400 flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-neon-red/15 flex items-center justify-center">
-                <ShieldAlert className="w-3.5 h-3.5 text-neon-red" />
+              <div className="w-6 h-6 rounded-lg bg-crit/15 flex items-center justify-center">
+                <ShieldAlert className="w-3.5 h-3.5 text-crit" />
               </div>
               KEV Entries
             </span>
-            <span className="text-xl font-bold font-mono text-neon-red">{kev.length}</span>
+            <span className="text-xl font-bold font-mono text-crit">{kev.length}</span>
           </div>
 
           {ransomwareCount > 0 && (
@@ -144,7 +144,7 @@ export const StatsOverlay: React.FC<StatsOverlayProps> = ({
             {topCountries.map(([country, count], i) => (
               <div key={country} className="flex items-center justify-between">
                 <span className="text-sm text-gray-400 flex items-center gap-2">
-                  <span className="text-neon-cyan font-mono text-xs">{i + 1}</span>
+                  <span className="text-accent font-mono text-xs">{i + 1}</span>
                   {country}
                 </span>
                 <span className="text-lg font-mono text-white">{count}</span>

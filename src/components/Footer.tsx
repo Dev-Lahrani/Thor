@@ -2,12 +2,12 @@ import React from 'react';
 import { Database, Globe, ShieldAlert, Radio, Fish, Github, ExternalLink } from 'lucide-react';
 
 const SOURCES = [
-  { href: 'https://nvd.nist.gov/', label: 'NVD', icon: Database, color: 'text-neon-cyan', bg: 'bg-neon-cyan/10 hover:bg-neon-cyan/20' },
+  { href: 'https://nvd.nist.gov/', label: 'NVD', icon: Database, color: 'text-accent', bg: 'bg-accent/10 hover:bg-accent/20' },
   { href: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', label: 'CISA KEV', icon: ShieldAlert, color: 'text-red-400', bg: 'bg-red-500/10 hover:bg-red-500/20' },
   { href: 'https://feodotracker.abuse.ch/', label: 'abuse.ch', icon: Radio, color: 'text-orange-400', bg: 'bg-orange-500/10 hover:bg-orange-500/20' },
-  { href: 'https://isc.sans.edu/', label: 'DShield', icon: Globe, color: 'text-neon-green', bg: 'bg-green-500/10 hover:bg-green-500/20' },
+  { href: 'https://isc.sans.edu/', label: 'DShield', icon: Globe, color: 'text-ok', bg: 'bg-green-500/10 hover:bg-green-500/20' },
   { href: 'https://openphish.com/', label: 'OpenPhish', icon: Fish, color: 'text-pink-400', bg: 'bg-pink-500/10 hover:bg-pink-500/20' },
-  { href: 'https://haveibeenpwned.com/', label: 'HIBP', icon: Database, color: 'text-neon-purple', bg: 'bg-neon-purple/10 hover:bg-neon-purple/20' },
+  { href: 'https://haveibeenpwned.com/', label: 'HIBP', icon: Database, color: 'text-low', bg: 'bg-low/10 hover:bg-low/20' },
 ];
 
 export const Footer: React.FC = () => {

@@ -7,30 +7,30 @@ export const CATEGORY_INFO: Record<ThreatCategory, CategoryInfo> = {
   kev: {
     id: 'kev',
     label: 'KEV Exploits',
-    color: '#ef4444',
-    bgColor: 'rgba(239, 68, 68, 0.2)',
-    borderColor: 'rgba(239, 68, 68, 0.5)',
+    color: '#e4493f',
+    bgColor: 'rgba(228, 73, 63, 0.2)',
+    borderColor: 'rgba(228, 73, 63, 0.5)',
   },
   maliciousIp: {
     id: 'maliciousIp',
     label: 'Malicious IPs',
-    color: '#f97316',
-    bgColor: 'rgba(249, 115, 22, 0.2)',
-    borderColor: 'rgba(249, 115, 22, 0.5)',
+    color: '#e8711f',
+    bgColor: 'rgba(232, 113, 31, 0.2)',
+    borderColor: 'rgba(232, 113, 31, 0.5)',
   },
   phishing: {
     id: 'phishing',
     label: 'Phishing',
-    color: '#ec4899',
-    bgColor: 'rgba(236, 72, 153, 0.2)',
-    borderColor: 'rgba(236, 72, 153, 0.5)',
+    color: '#d4a62e',
+    bgColor: 'rgba(212, 166, 46, 0.2)',
+    borderColor: 'rgba(212, 166, 46, 0.5)',
   },
   breach: {
     id: 'breach',
     label: 'Breaches',
-    color: '#a855f7',
-    bgColor: 'rgba(168, 85, 247, 0.2)',
-    borderColor: 'rgba(168, 85, 247, 0.5)',
+    color: '#4a90b8',
+    bgColor: 'rgba(74, 144, 184, 0.2)',
+    borderColor: 'rgba(74, 144, 184, 0.5)',
   },
 };
 
@@ -49,10 +49,10 @@ export const SEVERITY_COLORS: Record<SeverityLevel, { bg: string; text: string; 
 };
 
 export const SEVERITY_MAP_COLORS: Record<SeverityLevel, { fill: string; stroke: string; pulse: boolean }> = {
-  low: { fill: '#22c55e20', stroke: '#22c55e', pulse: false },
-  medium: { fill: '#eab30820', stroke: '#eab308', pulse: false },
-  high: { fill: '#f9731620', stroke: '#f97316', pulse: true },
-  critical: { fill: '#ef444420', stroke: '#ef4444', pulse: true },
+  low: { fill: '#4a90b820', stroke: '#4a90b8', pulse: false },
+  medium: { fill: '#d4a62e20', stroke: '#d4a62e', pulse: false },
+  high: { fill: '#e8711f20', stroke: '#e8711f', pulse: true },
+  critical: { fill: '#e4493f20', stroke: '#e4493f', pulse: true },
 };
 
 export const ALERT_PULSE_SPEEDS: Record<AlertLevel, string> = {

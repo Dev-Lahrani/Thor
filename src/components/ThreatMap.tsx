@@ -198,12 +198,12 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#0a0a12]">
+    <div className="relative w-full h-full overflow-hidden bg-bg">
       {/* Ocean background with gradient */}
       <div
         className="absolute inset-0"
         style={{
-          background: 'radial-gradient(ellipse at center, #0d1a2d 0%, #0a0a12 70%)',
+          background: '#0c0c0d',
         }}
       />
 
@@ -212,8 +212,8 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
         className="absolute inset-0 opacity-20"
         style={{
           backgroundImage: `
-            linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px)
+            linear-gradient(rgba(230, 227, 220, 0.04) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(230, 227, 220, 0.04) 1px, transparent 1px)
           `,
           backgroundSize: '50px 50px',
         }}
@@ -223,21 +223,21 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
       <div className="absolute top-4 left-4 z-20 flex flex-col gap-2">
         <button
           onClick={handleZoomIn}
-          className="p-2 glass rounded-lg hover:bg-white/10 transition-colors text-gray-400 hover:text-neon-cyan"
+          className="p-1.5 bg-surface border border-line rounded hover:border-accent-soft transition-colors text-gray-400 hover:text-accent"
           title="Zoom In"
         >
           <ZoomIn className="w-5 h-5" />
         </button>
         <button
           onClick={handleZoomOut}
-          className="p-2 glass rounded-lg hover:bg-white/10 transition-colors text-gray-400 hover:text-neon-cyan"
+          className="p-1.5 bg-surface border border-line rounded hover:border-accent-soft transition-colors text-gray-400 hover:text-accent"
           title="Zoom Out"
         >
           <ZoomOut className="w-5 h-5" />
         </button>
         <button
           onClick={handleReset}
-          className="p-2 glass rounded-lg hover:bg-white/10 transition-colors text-gray-400 hover:text-neon-cyan"
+          className="p-1.5 bg-surface border border-line rounded hover:border-accent-soft transition-colors text-gray-400 hover:text-accent"
           title="Reset View"
         >
           <Maximize2 className="w-5 h-5" />
@@ -250,7 +250,7 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
       {/* Loading indicator */}
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center z-30">
-          <div className="text-neon-cyan text-sm font-mono animate-pulse">
+          <div className="text-accent text-sm font-mono animate-pulse">
             Loading map data...
           </div>
         </div>
@@ -273,13 +273,13 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
         <defs>
           {/* Land gradient */}
           <linearGradient id="landGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#1a2a3a" />
-            <stop offset="100%" stopColor="#152535" />
+            <stop offset="0%" stopColor="#171614" />
+            <stop offset="100%" stopColor="#171614" />
           </linearGradient>
 
           {/* Glow filter */}
           <filter id="markerGlow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+            <feGaussianBlur stdDeviation="1.2" result="coloredBlur" />
             <feMerge>
               <feMergeNode in="coloredBlur" />
               <feMergeNode in="SourceGraphic" />
@@ -288,7 +288,7 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
 
           {/* Strong glow for selected */}
           <filter id="markerGlowStrong" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="5" result="coloredBlur" />
+            <feGaussianBlur stdDeviation="2" result="coloredBlur" />
             <feMerge>
               <feMergeNode in="coloredBlur" />
               <feMergeNode in="coloredBlur" />
@@ -308,7 +308,7 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
               y1="0"
               x2={x}
               y2={HEIGHT}
-              stroke="rgba(0, 245, 255, 0.1)"
+              stroke="rgba(230, 227, 220, 0.05)"
               strokeWidth="0.5"
             />
           );
@@ -323,7 +323,7 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
               y1={y}
               x2={WIDTH}
               y2={y}
-              stroke="rgba(0, 245, 255, 0.1)"
+              stroke="rgba(230, 227, 220, 0.05)"
               strokeWidth="0.5"
             />
           );
@@ -335,7 +335,7 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
           y1={HEIGHT / 2}
           x2={WIDTH}
           y2={HEIGHT / 2}
-          stroke="rgba(191, 0, 255, 0.3)"
+          stroke="rgba(140, 136, 126, 0.3)"
           strokeWidth="1"
           strokeDasharray="8,4"
         />
@@ -346,17 +346,17 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
             key={index}
             d={path}
             fill="url(#landGradient)"
-            stroke="rgba(0, 245, 255, 0.4)"
+            stroke="rgba(232, 113, 31, 0.6)"
             strokeWidth="0.5"
-            className="transition-colors duration-200 hover:fill-[#1e3a4a]"
+            className="transition-colors duration-200 hover:fill-[#3a362f]"
           />
         ))}
 
         {/* Ocean labels */}
-        <text x="150" y="200" fill="rgba(0, 168, 255, 0.25)" fontSize="14" fontFamily="Inter, sans-serif" fontStyle="italic">Pacific Ocean</text>
-        <text x="350" y="180" fill="rgba(0, 168, 255, 0.25)" fontSize="14" fontFamily="Inter, sans-serif" fontStyle="italic">Atlantic Ocean</text>
-        <text x="620" y="280" fill="rgba(0, 168, 255, 0.25)" fontSize="14" fontFamily="Inter, sans-serif" fontStyle="italic">Indian Ocean</text>
-        <text x="850" y="200" fill="rgba(0, 168, 255, 0.25)" fontSize="12" fontFamily="Inter, sans-serif" fontStyle="italic">Pacific</text>
+        <text x="150" y="200" fill="rgba(140, 136, 126, 0.35)" fontSize="14" fontFamily="Inter, sans-serif" fontStyle="italic">Pacific Ocean</text>
+        <text x="350" y="180" fill="rgba(140, 136, 126, 0.35)" fontSize="14" fontFamily="Inter, sans-serif" fontStyle="italic">Atlantic Ocean</text>
+        <text x="620" y="280" fill="rgba(140, 136, 126, 0.35)" fontSize="14" fontFamily="Inter, sans-serif" fontStyle="italic">Indian Ocean</text>
+        <text x="850" y="200" fill="rgba(140, 136, 126, 0.35)" fontSize="12" fontFamily="Inter, sans-serif" fontStyle="italic">Pacific</text>
 
         {/* Threat markers */}
         {events.map((event) => {
@@ -493,8 +493,8 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
       {/* Stats display */}
       <div className="absolute bottom-4 right-4 glass rounded-lg px-3 py-2 z-10">
         <div className="text-xs text-gray-500 font-mono">
-          <span className="text-neon-cyan">{events.length}</span> Threat Signals |{' '}
-          <span className="text-neon-purple ml-1">Live</span>
+          <span className="text-accent">{events.length}</span> Threat Signals |{' '}
+          <span className="text-low ml-1">Live</span>
         </div>
       </div>
     </div>

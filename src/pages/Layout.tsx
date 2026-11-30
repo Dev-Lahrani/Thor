@@ -40,7 +40,7 @@ export const Layout: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-cyber-darker overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-bg overflow-hidden">
       <Header
         filters={filters}
         onFilterChange={toggleFilter}
@@ -98,16 +98,16 @@ export const Layout: React.FC = () => {
       />
 
       {error && (
-        <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass rounded-lg p-3 border border-neon-red/30 animate-fade-in">
-          <p className="text-xs text-neon-red">Feed error: {error}</p>
+        <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass rounded-lg p-3 border border-crit/30 animate-fade-in">
+          <p className="text-xs text-crit">Feed error: {error}</p>
         </div>
       )}
 
       {/* Degraded-mode indicator: feeds that failed but didn't hard-error */}
       {!loading && Object.entries(feedStatus).some(([, s]) => s === 'error') && !error && (
-        <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass rounded-lg px-3 py-2 border border-neon-orange/30 animate-fade-in">
-          <p className="text-xs text-neon-orange">
-            ⚠ Some feeds unavailable:{' '}
+        <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass rounded-lg px-3 py-2 border border-high/30 animate-fade-in">
+          <p className="text-xs text-high">
+            Some feeds unavailable:{' '}
             {Object.entries(feedStatus)
               .filter(([, s]) => s === 'error')
               .map(([id]) => id)

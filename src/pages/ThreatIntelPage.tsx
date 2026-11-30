@@ -128,8 +128,8 @@ export const ThreatIntelPage: React.FC = () => {
   };
 
   const tabs: Array<{ id: IocTab; label: string; icon: React.ReactNode; count: number; color: string }> = [
-    { id: 'c2', label: 'C2 Servers', icon: <Radio className="w-4 h-4" />, count: iocs.filter(i => i.type === 'c2-ip').length, color: 'text-neon-red' },
-    { id: 'attackers', label: 'Attack Sources', icon: <ShieldAlert className="w-4 h-4" />, count: iocs.filter(i => i.type === 'attacker-ip').length, color: 'text-neon-orange' },
+    { id: 'c2', label: 'C2 Servers', icon: <Radio className="w-4 h-4" />, count: iocs.filter(i => i.type === 'c2-ip').length, color: 'text-crit' },
+    { id: 'attackers', label: 'Attack Sources', icon: <ShieldAlert className="w-4 h-4" />, count: iocs.filter(i => i.type === 'attacker-ip').length, color: 'text-high' },
     { id: 'phishing', label: 'Phishing URLs', icon: <Fish className="w-4 h-4" />, count: iocs.filter(i => i.type === 'phishing-url').length, color: 'text-pink-400' },
   ];
 
@@ -139,8 +139,8 @@ export const ThreatIntelPage: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neon-orange/20 to-yellow-500/10 flex items-center justify-center border border-neon-orange/20">
-              <Radar className="w-4 h-4 text-neon-orange" />
+            <div className="w-9 h-9 rounded-xl bg-br flex items-center justify-center border border-high/20">
+              <Radar className="w-4 h-4 text-high" />
             </div>
             Threat Intelligence
           </h2>
@@ -167,7 +167,7 @@ export const ThreatIntelPage: React.FC = () => {
           href="https://isc.sans.edu/"
           target="_blank"
           rel="noopener noreferrer"
-          className="ml-auto text-[10px] text-gray-500 hover:text-neon-cyan transition-colors flex items-center gap-1"
+          className="ml-auto text-[10px] text-gray-500 hover:text-accent transition-colors flex items-center gap-1"
         >
           ISC/SANS
           <ExternalLink className="w-3 h-3" />
@@ -200,7 +200,7 @@ export const ThreatIntelPage: React.FC = () => {
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Filter IOCs..."
-          className="w-full pl-3 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-neon-cyan/50"
+          className="w-full pl-3 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent/50"
         />
       </div>
 
@@ -232,7 +232,7 @@ export const ThreatIntelPage: React.FC = () => {
                     key={ioc.id}
                     className={`border-b border-white/5 transition-colors ${
                       highlightedIocId === ioc.id
-                        ? 'bg-neon-cyan/10 outline outline-1 outline-neon-cyan/40'
+                        ? 'bg-accent/10 outline outline-1 outline-accent/40'
                         : 'hover:bg-white/[0.03]'
                     }`}
                   >
@@ -271,7 +271,7 @@ export const ThreatIntelPage: React.FC = () => {
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => void copyToClipboard(ioc.id, ioc.value)}
-                        className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-neon-cyan transition-colors"
+                        className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-accent transition-colors"
                         title="Copy as IOC"
                       >
                         {copiedId === ioc.id ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}

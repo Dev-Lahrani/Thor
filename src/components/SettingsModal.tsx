@@ -43,7 +43,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-md z-50"
+        className="fixed inset-0 bg-black/75 z-50"
         onClick={onClose}
       />
 
@@ -75,7 +75,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     onClick={() => onUpdateSettings({ notificationsEnabled: !settings.notificationsEnabled })}
                     className={`w-12 h-6 rounded-full transition-all duration-300 relative ${
-                      settings.notificationsEnabled ? 'bg-gradient-to-r from-neon-cyan to-blue-500' : 'bg-gray-700'
+                      settings.notificationsEnabled ? 'bg-r' : 'bg-gray-700'
                     }`}
                   >
                     <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform shadow-md ${
@@ -86,13 +86,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="flex items-center justify-between p-3.5 bg-white/[0.03] rounded-xl border border-white/[0.04]">
                   <span className="text-sm text-white flex items-center gap-2">
-                    {settings.soundEnabled ? <Volume2 className="w-4 h-4 text-neon-cyan" /> : <VolumeX className="w-4 h-4 text-gray-500" />}
+                    {settings.soundEnabled ? <Volume2 className="w-4 h-4 text-accent" /> : <VolumeX className="w-4 h-4 text-gray-500" />}
                     Sound
                   </span>
                   <button
                     onClick={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
                     className={`w-12 h-6 rounded-full transition-all duration-300 relative ${
-                      settings.soundEnabled ? 'bg-gradient-to-r from-neon-cyan to-blue-500' : 'bg-gray-700'
+                      settings.soundEnabled ? 'bg-r' : 'bg-gray-700'
                     }`}
                   >
                     <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform shadow-md ${
@@ -103,13 +103,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="p-3.5 bg-white/[0.03] rounded-xl border border-white/[0.04]">
                   <span className="text-sm text-white mb-2 flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-neon-red" />
+                    <ShieldAlert className="w-4 h-4 text-crit" />
                     Minimum Severity
                   </span>
                   <select
                     value={settings.minSeverityNotification}
                     onChange={(e) => onUpdateSettings({ minSeverityNotification: e.target.value as SeverityLevel })}
-                    className="w-full bg-white/[0.06] border border-white/[0.08] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-neon-cyan/30 transition-all duration-300"
+                    className="w-full bg-white/[0.06] border border-white/[0.08] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-accent/30 transition-all duration-300"
                   >
                     {severityOptions.map(({ value, label }) => (
                       <option key={value} value={value} className="bg-gray-900">
@@ -133,7 +133,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     onClick={() => onUpdateSettings({ autoRefresh: !settings.autoRefresh })}
                     className={`w-12 h-6 rounded-full transition-all duration-300 relative ${
-                      settings.autoRefresh ? 'bg-gradient-to-r from-neon-cyan to-blue-500' : 'bg-gray-700'
+                      settings.autoRefresh ? 'bg-r' : 'bg-gray-700'
                     }`}
                   >
                     <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform shadow-md ${
@@ -148,7 +148,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <select
                       value={settings.refreshInterval}
                       onChange={(e) => onUpdateSettings({ refreshInterval: Number(e.target.value) })}
-                      className="w-full bg-white/[0.06] border border-white/[0.08] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-neon-cyan/30 transition-all duration-300"
+                      className="w-full bg-white/[0.06] border border-white/[0.08] rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-accent/30 transition-all duration-300"
                     >
                       {refreshOptions.map(({ value, label }) => (
                         <option key={value} value={value} className="bg-gray-900">
@@ -166,7 +166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="p-5 border-t border-white/[0.06] flex justify-end">
             <button
               onClick={onClose}
-              className="px-5 py-2.5 bg-gradient-to-r from-neon-cyan/15 to-blue-500/15 text-neon-cyan rounded-xl border border-neon-cyan/30 hover:border-neon-cyan/50 transition-all duration-300 text-sm font-medium shadow-lg shadow-neon-cyan/10"
+              className="px-5 py-2.5 bg-r text-accent rounded-xl border border-accent/30 hover:border-accent/50 transition-all duration-300 text-sm font-medium shadow-lg"
             >
               Done
             </button>

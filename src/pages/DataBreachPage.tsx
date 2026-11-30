@@ -37,8 +37,8 @@ export const DataBreachPage: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neon-purple/20 to-pink-500/10 flex items-center justify-center border border-neon-purple/20">
-              <Database className="w-4 h-4 text-neon-purple" />
+            <div className="w-9 h-9 rounded-xl bg-br flex items-center justify-center border border-low/20">
+              <Database className="w-4 h-4 text-low" />
             </div>
             Data Breaches
           </h2>
@@ -72,7 +72,7 @@ export const DataBreachPage: React.FC = () => {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search breach name or domain..."
-            className="w-full pl-9 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-neon-cyan/50"
+            className="w-full pl-9 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent/50"
           />
         </div>
 
@@ -131,7 +131,7 @@ export const DataBreachPage: React.FC = () => {
               <div className="flex items-center gap-3 mb-3">
                 <div className="flex-1">
                   <div className="text-[9px] text-gray-500 uppercase tracking-wider">Accounts Exposed</div>
-                  <div className="text-xl font-bold font-mono text-neon-red">{formatCompactNumber(b.pwnCount)}</div>
+                  <div className="text-xl font-bold font-mono text-crit">{formatCompactNumber(b.pwnCount)}</div>
                 </div>
                 <div className="flex-1">
                   <div className="text-[9px] text-gray-500 uppercase tracking-wider">Breach Date</div>
@@ -158,7 +158,7 @@ export const DataBreachPage: React.FC = () => {
                 href={`https://haveibeenpwned.com/Breach/${encodeURIComponent(b.name)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-neon-cyan hover:text-white transition-colors"
+                className="flex items-center gap-1 text-xs text-accent hover:text-white transition-colors"
               >
                 View on HIBP
                 <ExternalLink className="w-3 h-3" />

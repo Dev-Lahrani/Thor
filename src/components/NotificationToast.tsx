@@ -40,7 +40,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
           title={soundEnabled ? 'Mute notifications' : 'Enable notification sounds'}
         >
           {soundEnabled ? (
-            <Volume2 className="w-4 h-4 text-neon-cyan" />
+            <Volume2 className="w-4 h-4 text-accent" />
           ) : (
             <VolumeX className="w-4 h-4 text-gray-500" />
           )}
@@ -49,9 +49,9 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
           onClick={() => setIsExpanded(!isExpanded)}
           className="relative p-2 glass rounded-lg hover:bg-white/10 transition-colors"
         >
-          <Bell className="w-5 h-5 text-neon-cyan" />
+          <Bell className="w-5 h-5 text-accent" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 bg-neon-red text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
+            <span className="absolute -top-1 -right-1 w-5 h-5 bg-crit text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
@@ -98,7 +98,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
                           {severity}
                         </span>
                         {!notification.read && (
-                          <span className="w-2 h-2 rounded-full bg-neon-cyan" />
+                          <span className="w-2 h-2 rounded-full bg-accent" />
                         )}
                       </div>
                       <p className="text-sm text-white truncate mt-1">

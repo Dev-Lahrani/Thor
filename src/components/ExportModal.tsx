@@ -95,7 +95,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-md z-50"
+        className="fixed inset-0 bg-black/75 z-50"
         onClick={onClose}
       />
 
@@ -105,8 +105,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
             <h2 className="text-lg font-bold text-white flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan/20 to-blue-500/10 flex items-center justify-center border border-neon-cyan/20">
-                <Download className="w-4 h-4 text-neon-cyan" />
+              <div className="w-8 h-8 rounded-lg bg-br flex items-center justify-center border border-accent/20">
+                <Download className="w-4 h-4 text-accent" />
               </div>
               Export Threat Data
             </h2>
@@ -126,9 +126,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => exportToJSON({ events, cves, kev, iocs, breaches, exportedAt: new Date().toISOString() }, 'thor-data.json')}
-                  className="flex items-center justify-center gap-2 p-4 bg-white/[0.03] hover:bg-white/[0.06] rounded-xl transition-all duration-300 text-white border border-white/[0.04] hover:border-neon-cyan/20 group"
+                  className="flex items-center justify-center gap-2 p-4 bg-white/[0.03] hover:bg-white/[0.06] rounded-xl transition-all duration-300 text-white border border-white/[0.04] hover:border-accent/20 group"
                 >
-                  <FileJson className="w-5 h-5 text-neon-cyan group-hover:scale-110 transition-transform" />
+                  <FileJson className="w-5 h-5 text-accent group-hover:scale-110 transition-transform" />
                   <span className="text-sm font-medium">Export JSON</span>
                 </button>
                 <button
@@ -187,7 +187,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   </div>
                   <button
                     onClick={() => copyToClipboard(shareLink)}
-                    className="px-4 py-2.5 bg-gradient-to-r from-neon-cyan/15 to-blue-500/15 text-neon-cyan rounded-xl border border-neon-cyan/30 hover:border-neon-cyan/50 transition-all duration-300"
+                    className="px-4 py-2.5 bg-r text-accent rounded-xl border border-accent/30 hover:border-accent/50 transition-all duration-300"
                   >
                     {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
                   </button>
@@ -205,7 +205,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               </button>
               <button
                 onClick={exportBlocklist}
-                className="p-3.5 bg-neon-purple/10 hover:bg-neon-purple/15 rounded-xl transition-all duration-300 text-neon-purple text-sm font-medium border border-neon-purple/20 hover:border-neon-purple/30"
+                className="p-3.5 bg-low/10 hover:bg-low/15 rounded-xl transition-all duration-300 text-low text-sm font-medium border border-low/20 hover:border-low/30"
               >
                 Export IP Blocklist
               </button>

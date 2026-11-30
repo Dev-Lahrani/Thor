@@ -46,7 +46,7 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
     return Object.entries(counts).map(([category, count]) => ({
       name: CATEGORY_INFO[category as ThreatCategory]?.label || category,
       value: count,
-      color: CATEGORY_INFO[category as ThreatCategory]?.color || '#666',
+      color: CATEGORY_INFO[category as ThreatCategory]?.color || '#5a564d',
     }));
   }, [events]);
 
@@ -57,10 +57,10 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
       counts[e.severity] = (counts[e.severity] || 0) + 1;
     });
     return [
-      { name: 'Low', value: counts.low, color: '#22c55e' },
-      { name: 'Medium', value: counts.medium, color: '#eab308' },
-      { name: 'High', value: counts.high, color: '#f97316' },
-      { name: 'Critical', value: counts.critical, color: '#ef4444' },
+      { name: 'Low', value: counts.low, color: '#4a90b8' },
+      { name: 'Medium', value: counts.medium, color: '#d4a62e' },
+      { name: 'High', value: counts.high, color: '#e8711f' },
+      { name: 'Critical', value: counts.critical, color: '#e4493f' },
     ].filter(d => d.value > 0);
   }, [events]);
 
@@ -119,13 +119,13 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
   const ransomwareTags = events.filter(e => e.magnitudeLabel === 'RANSOMWARE').length;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4">
       <div className="glass-card rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col border border-white/[0.08] shadow-2xl animate-scale-in">
         {/* Header */}
         <div className="p-5 border-b border-white/[0.06] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neon-purple/20 to-pink-500/10 flex items-center justify-center border border-neon-purple/20">
-              <BarChart3 className="w-4 h-4 text-neon-purple" />
+            <div className="w-9 h-9 rounded-xl bg-br flex items-center justify-center border border-low/20">
+              <BarChart3 className="w-4 h-4 text-low" />
             </div>
             <h2 className="text-lg font-bold text-white">Threat Trends & Analytics</h2>
           </div>
@@ -146,7 +146,7 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
                 <Activity className="w-3.5 h-3.5" />
                 <span className="text-[10px] uppercase tracking-widest font-medium">Total Signals</span>
               </div>
-              <div className="text-3xl font-bold font-mono bg-gradient-to-r from-neon-cyan to-blue-400 bg-clip-text text-transparent">{totalEvents}</div>
+              <div className="text-3xl font-bold font-mono text-accent">{totalEvents}</div>
             </div>
             <div className="glass-card rounded-2xl p-4 border border-white/[0.06]">
               <div className="flex items-center gap-2 text-gray-500 mb-2">
@@ -157,17 +157,17 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
             </div>
             <div className="glass-card rounded-2xl p-4 border border-white/[0.06]">
               <div className="flex items-center gap-2 text-gray-500 mb-2">
-                <TrendingUp className="w-3.5 h-3.5 text-neon-purple" />
+                <TrendingUp className="w-3.5 h-3.5 text-low" />
                 <span className="text-[10px] uppercase tracking-widest font-medium">Avg CVSS</span>
               </div>
-              <div className="text-3xl font-bold font-mono text-neon-purple">{avgCvss.toFixed(1)}</div>
+              <div className="text-3xl font-bold font-mono text-low">{avgCvss.toFixed(1)}</div>
             </div>
             <div className="glass-card rounded-2xl p-4 border border-white/[0.06]">
               <div className="flex items-center gap-2 text-gray-500 mb-2">
-                <ShieldAlert className="w-3.5 h-3.5 text-neon-red" />
+                <ShieldAlert className="w-3.5 h-3.5 text-crit" />
                 <span className="text-[10px] uppercase tracking-widest font-medium">Ransomware Tags</span>
               </div>
-              <div className="text-3xl font-bold font-mono text-neon-red">{ransomwareTags}</div>
+              <div className="text-3xl font-bold font-mono text-crit">{ransomwareTags}</div>
             </div>
           </div>
 
@@ -175,8 +175,8 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
             {/* Category Distribution */}
             <div className="glass-card rounded-2xl p-5 border border-white/[0.06]">
               <h3 className="text-sm font-medium text-white mb-4 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-neon-cyan/15 flex items-center justify-center">
-                  <PieChartIcon className="w-3.5 h-3.5 text-neon-cyan" />
+                <div className="w-6 h-6 rounded-lg bg-accent/15 flex items-center justify-center">
+                  <PieChartIcon className="w-3.5 h-3.5 text-accent" />
                 </div>
                 Signals by Category
               </h3>
@@ -200,10 +200,11 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
                     </Pie>
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: 'rgba(10,10,16,0.95)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        borderRadius: '12px',
-                        boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+                        backgroundColor: '#121211',
+                        border: '1px solid #3a362f',
+                        borderRadius: 4,
+                        fontFamily: 'IBM Plex Mono, monospace',
+                        fontSize: 11
                       }}
                     />
                   </PieChart>
@@ -226,15 +227,16 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
               {severityData.length > 0 ? (
                 <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={severityData} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis type="number" stroke="#555" fontSize={11} />
-                    <YAxis type="category" dataKey="name" stroke="#555" fontSize={11} width={80} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#272522" />
+                    <XAxis type="number" stroke="#5a564d" fontSize={11} />
+                    <YAxis type="category" dataKey="name" stroke="#5a564d" fontSize={11} width={80} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: 'rgba(10,10,16,0.95)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        borderRadius: '12px',
-                        boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+                        backgroundColor: '#121211',
+                        border: '1px solid #3a362f',
+                        borderRadius: 4,
+                        fontFamily: 'IBM Plex Mono, monospace',
+                        fontSize: 11
                       }}
                     />
                     <Bar dataKey="value" radius={[0, 6, 6, 0]}>
@@ -254,27 +256,28 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
             {/* 24-Hour Timeline */}
             <div className="glass-card rounded-2xl p-5 lg:col-span-2 border border-white/[0.06]">
               <h3 className="text-sm font-medium text-white mb-4 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-neon-green/15 flex items-center justify-center">
-                  <TrendingUp className="w-3.5 h-3.5 text-neon-green" />
+                <div className="w-6 h-6 rounded-lg bg-ok/15 flex items-center justify-center">
+                  <TrendingUp className="w-3.5 h-3.5 text-ok" />
                 </div>
                 Signals Over Last 24 Hours
               </h3>
               <ResponsiveContainer width="100%" height={200}>
                 <AreaChart data={timelineData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="hour" stroke="#555" fontSize={10} />
-                  <YAxis stroke="#555" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#272522" />
+                  <XAxis dataKey="hour" stroke="#5a564d" fontSize={10} />
+                  <YAxis stroke="#5a564d" fontSize={11} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'rgba(10,10,16,0.95)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '12px',
-                      boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+                      backgroundColor: '#121211',
+                      border: '1px solid #3a362f',
+                      borderRadius: 4,
+                      fontFamily: 'IBM Plex Mono, monospace',
+                      fontSize: 11
                     }}
                   />
                   <Legend />
-                  <Area type="monotone" dataKey="kev" stackId="1" stroke="#ef4444" fill="#ef444440" name="KEV Exploits" />
-                  <Area type="monotone" dataKey="maliciousIp" stackId="1" stroke="#f97316" fill="#f9731640" name="Malicious IPs" />
+                  <Area type="monotone" dataKey="kev" stackId="1" stroke="#e4493f" fill="#e4493f40" name="KEV Exploits" />
+                  <Area type="monotone" dataKey="maliciousIp" stackId="1" stroke="#e8711f" fill="#e8711f40" name="Malicious IPs" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -282,30 +285,31 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
             {/* CVSS Distribution */}
             <div className="glass-card rounded-2xl p-5 lg:col-span-2 border border-white/[0.06]">
               <h3 className="text-sm font-medium text-white mb-4 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-neon-red/15 flex items-center justify-center">
-                  <BarChart3 className="w-3.5 h-3.5 text-neon-red" />
+                <div className="w-6 h-6 rounded-lg bg-crit/15 flex items-center justify-center">
+                  <BarChart3 className="w-3.5 h-3.5 text-crit" />
                 </div>
                 CVSS Score Distribution
               </h3>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={cvssData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="range" stroke="#555" fontSize={11} />
-                  <YAxis stroke="#555" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#272522" />
+                  <XAxis dataKey="range" stroke="#5a564d" fontSize={11} />
+                  <YAxis stroke="#5a564d" fontSize={11} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'rgba(10,10,16,0.95)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '12px',
-                      boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+                      backgroundColor: '#121211',
+                      border: '1px solid #3a362f',
+                      borderRadius: 4,
+                      fontFamily: 'IBM Plex Mono, monospace',
+                      fontSize: 11
                     }}
                     formatter={(value) => [`${value} signals`, 'Count']}
                   />
-                  <Bar dataKey="count" fill="#ef4444" radius={[6, 6, 0, 0]} name="CVEs">
+                  <Bar dataKey="count" fill="#e4493f" radius={[2, 2, 0, 0]} name="CVEs">
                     {cvssData.map((_, index) => (
                       <Cell
                         key={`cell-${index}`}
-                        fill={`rgba(239, 68, 68, ${0.3 + (index * 0.2)})`}
+                        fill={`rgba(228, 73, 63, ${0.3 + (index * 0.2)})`}
                       />
                     ))}
                   </Bar>
