@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useThreat } from '../context/ThreatContext';
 import type { SeverityLevel } from '../types';
 import { SEVERITY_COLORS, formatDate, formatRelativeTime } from '../utils/helpers';
+import { kevDueStatus, summarizeKevDue, type KevDueState } from '../utils/kev';
 import {
   Bug,
   ShieldAlert,
@@ -13,6 +14,23 @@ import {
 } from 'lucide-react';
 
 type SevFilter = 'all' | SeverityLevel;
+type KevView = 'newest' | 'overdue' | 'due-soon' | 'ransomware';
+
+const KEV_VIEWS: Array<{ value: KevView; label: string }> = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'overdue', label: 'Overdue' },
+  { value: 'due-soon', label: 'Due ≤7d' },
+  { value: 'ransomware', label: 'Ransomware' },
+];
+
+const DUE_STYLE: Record<KevDueState, { text: string; label: (d: number | null) => string }> = {
+  overdue: { text: 'text-crit', label: d => `${Math.abs(d ?? 0)}d overdue` },
+  'due-soon': { text: 'text-med', label: d => (d === 0 ? 'due today' : `due in ${d}d`) },
+  open: { text: 'text-muted', label: d => `due in ${d}d` },
+  unknown: { text: 'text-dim', label: () => 'no due date' },
+};
+
+const KEV_PAGE = 9;
 
 const sevFilters: Array<{ value: SevFilter; label: string }> = [
   { value: 'all', label: 'All' },
@@ -27,6 +45,25 @@ export const VulnerabilitiesPage: React.FC = () => {
   const [sevFilter, setSevFilter] = useState<SevFilter>('all');
   const [query, setQuery] = useState('');
   const [showOnlyKev, setShowOnlyKev] = useState(false);
+  const [kevView, setKevView] = useState<KevView>('newest');
+  const [kevLimit, setKevLimit] = useState(KEV_PAGE);
+
+  const dueSummary = useMemo(() => summarizeKevDue(kev), [kev]);
+  const ransomwareCount = useMemo(
+    () => kev.filter(k => k.knownRansomwareCampaignUse === 'Known').length,
+    [kev]
+  );
+
+  const kevList = useMemo(() => {
+    if (kevView === 'ransomware') return kev.filter(k => k.knownRansomwareCampaignUse === 'Known');
+    if (kevView === 'newest') return kev;
+    // Overdue: most overdue first. Due-soon: soonest first.
+    return kev
+      .map(k => ({ k, due: kevDueStatus(k.dueDate) }))
+      .filter(({ due }) => due.state === kevView)
+      .sort((a, b) => (a.due.days ?? 0) - (b.due.days ?? 0))
+      .map(({ k }) => k);
+  }, [kev, kevView]);
 
   const kevIds = useMemo(() => new Set(kev.map(k => k.cveID)), [kev]);
   const kevByCve = useMemo(() => {
@@ -208,45 +245,107 @@ export const VulnerabilitiesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* KEV highlight cards */}
-      <div>
-        <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-crit" />
-          Known Exploited Vulnerabilities
-          <span className="text-xs text-gray-500 font-normal">(newest first)</span>
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {kev.slice(0, 9).map(k => (
-            <div key={k.cveID} className="glass-card rounded-xl p-4 border border-white/[0.06]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-sm text-crit">{k.cveID}</span>
-                {k.knownRansomwareCampaignUse === 'Known' && (
-                  <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30 font-bold uppercase">
-                    <Skull className="w-3 h-3" />
-                    Ransomware
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-white font-medium mb-1 truncate">{k.vulnerabilityName}</p>
-              <p className="text-[11px] text-gray-500 mb-3">{k.vendorProject} — {k.product}</p>
-              <p className="text-xs text-gray-400 line-clamp-2 mb-3">{k.shortDescription}</p>
-              <div className="flex items-center gap-2 text-[10px] text-gray-500 mb-3">
-                <CalendarClock className="w-3 h-3" />
-                <span>Added {formatDate(k.dateAdded)}</span>
-                <span>•</span>
-                <span className="text-high">Due {formatDate(k.dueDate)}</span>
-              </div>
-              <div className="p-2 bg-white/[0.03] rounded-lg">
-                <span className="text-[9px] text-gray-500 uppercase tracking-wider">Required Action</span>
-                <p className="text-[11px] text-gray-300 mt-0.5 flex items-start gap-1">
-                  <FileText className="w-3 h-3 mt-0.5 flex-shrink-0 text-gray-500" />
-                  {k.requiredAction}
-                </p>
-              </div>
-            </div>
+      {/* KEV remediation tracker */}
+      <section>
+        <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
+          <h3 className="label-mono text-[11.5px] font-semibold text-muted flex items-center gap-2">
+            <ShieldAlert className="w-3.5 h-3.5 text-crit" />
+            Known Exploited Vulnerabilities
+            <span className="text-dim">{kevList.length}</span>
+          </h3>
+          <div className="flex items-center gap-1 border-b border-line">
+            {KEV_VIEWS.map(({ value, label }) => (
+              <button
+                key={value}
+                onClick={() => { setKevView(value); setKevLimit(KEV_PAGE); }}
+                className={`tab-aegis ${kevView === value ? 'active' : ''} px-2.5 py-1.5`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Remediation status tiles (CISA BOD 22-01 due dates) */}
+        <div className="gridlines grid-cols-2 md:grid-cols-4 mb-4">
+          {[
+            { label: 'Overdue', value: dueSummary.overdue, cls: 'text-crit', view: 'overdue' as KevView },
+            { label: 'Due within 7 days', value: dueSummary.dueSoon, cls: 'text-med', view: 'due-soon' as KevView },
+            { label: 'Open, on schedule', value: dueSummary.open, cls: 'text-accent', view: 'newest' as KevView },
+            { label: 'Ransomware-linked', value: ransomwareCount, cls: 'text-crit', view: 'ransomware' as KevView },
+          ].map(t => (
+            <button
+              key={t.label}
+              onClick={() => { setKevView(t.view); setKevLimit(KEV_PAGE); }}
+              className="text-left px-4 py-3 hover:!bg-surface2 transition-colors"
+            >
+              <div className={`stat-num text-2xl ${t.cls}`}>{t.value}</div>
+              <div className="stat-label mt-1.5">{t.label}</div>
+            </button>
           ))}
         </div>
-      </div>
+
+        {kevList.length === 0 ? (
+          <div className="panel px-4 py-8 text-center text-dim font-mono text-xs">No KEV entries in this view</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {kevList.slice(0, kevLimit).map(k => {
+              const due = kevDueStatus(k.dueDate);
+              const dueStyle = DUE_STYLE[due.state];
+              return (
+                <div
+                  key={k.cveID}
+                  className="glass-card rounded p-4"
+                  style={due.state === 'overdue' ? { borderLeftColor: 'var(--color-crit)' } : undefined}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <a
+                      href={`https://nvd.nist.gov/vuln/detail/${k.cveID}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-sm text-crit hover:underline"
+                    >
+                      {k.cveID}
+                    </a>
+                    {k.knownRansomwareCampaignUse === 'Known' && (
+                      <span className="badge badge-red">
+                        <Skull className="w-3 h-3" />
+                        Ransomware
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-ink font-medium mb-1 truncate">{k.vulnerabilityName}</p>
+                  <p className="text-[11px] text-dim mb-3">{k.vendorProject} — {k.product}</p>
+                  <p className="text-xs text-muted line-clamp-2 mb-3">{k.shortDescription}</p>
+                  <div className="flex items-center gap-2 text-[10px] font-mono text-dim mb-3">
+                    <CalendarClock className="w-3 h-3" />
+                    <span>Added {formatDate(k.dateAdded)}</span>
+                    <span className="ml-auto flex items-center gap-1.5">
+                      <span className={`status-dot ${due.state === 'overdue' ? 'bg-crit' : due.state === 'due-soon' ? 'bg-med' : 'bg-dim'}`} />
+                      <span className={`uppercase tracking-wide ${dueStyle.text}`}>{dueStyle.label(due.days)}</span>
+                    </span>
+                  </div>
+                  <div className="p-2 bg-surface2 border border-line rounded-sm">
+                    <span className="stat-label !text-[9px]">Required Action</span>
+                    <p className="text-[11px] text-gray-300 mt-0.5 flex items-start gap-1 line-clamp-4" title={k.requiredAction}>
+                      <FileText className="w-3 h-3 mt-0.5 flex-shrink-0 text-dim" />
+                      {k.requiredAction}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {kevList.length > kevLimit && (
+          <button
+            onClick={() => setKevLimit(l => l + KEV_PAGE * 2)}
+            className="btn-secondary mt-3"
+          >
+            Show more ({kevList.length - kevLimit} remaining)
+          </button>
+        )}
+      </section>
     </div>
   );
 };
