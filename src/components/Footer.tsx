@@ -31,7 +31,7 @@ export const Footer: React.FC<FooterProps> = ({ feedStatus = {} }) => {
           <Globe className="w-3 h-3" />
           Feeds {okCount}/{SOURCES.length}
         </span>
-        <div className="h-3 w-px bg-line" />
+        <div className="hidden md:block h-3 w-px bg-line" />
         {SOURCES.map(({ href, label, feed }) => {
           const status = feedStatus[feed] ?? 'pending';
           return (
@@ -41,7 +41,8 @@ export const Footer: React.FC<FooterProps> = ({ feedStatus = {} }) => {
               target="_blank"
               rel="noopener noreferrer"
               title={`${label}: ${status === 'ok' ? 'ok' : status === 'error' ? 'unavailable — showing cached/partial data' : 'not loaded yet'}`}
-              className="flex items-center gap-1.5 font-mono text-[10.5px] text-muted hover:text-ink transition-colors group"
+              // Per-feed links only from md up: on phones they wrapped to 4 lines; "Feeds N/6" still shows health
+              className="hidden md:flex items-center gap-1.5 font-mono text-[10.5px] text-muted hover:text-ink transition-colors group"
             >
               <span className={`status-dot ${STATUS_DOT[status]}`} />
               <span className={status === 'error' ? 'text-crit' : undefined}>{label}</span>

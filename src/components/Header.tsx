@@ -110,7 +110,10 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Stats + refresh */}
       <div className="flex items-center gap-3 py-2 shrink-0">
-        <div className="hidden xl:grid gridlines grid-flow-col auto-cols-max rounded font-mono text-[11px]">
+        {/* Wrapper carries the breakpoint: .gridlines sets display:grid outside the
+            utilities layer, so `hidden` on the same element never applied */}
+        <div className="hidden xl:block">
+        <div className="gridlines grid-flow-col auto-cols-max rounded font-mono text-[11px]">
           <div className="px-2.5 py-1 flex items-center gap-1.5">
             <span className="text-accent font-bold">{totalEvents}</span>
             <span className="text-dim uppercase tracking-wide text-[10px]">signals</span>
@@ -136,6 +139,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="text-dim uppercase tracking-wide text-[10px]">alert{redAlertCount > 1 ? 's' : ''}</span>
             </div>
           )}
+        </div>
         </div>
 
         {lastUpdated && (
