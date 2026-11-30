@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { Header, Footer, NotificationToast, SettingsModal, ExportModal, ThreatTrends, Globe3D, LoadingScreen, ShortcutsHelp } from '../components';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import type { ShortcutAction } from '../utils/shortcuts';
+import { saveSnapshot } from '../utils/snapshot';
+import { computePressure } from '../utils/pressure';
 import { useThreat } from '../context/ThreatContext';
 
 export const Layout: React.FC = () => {
@@ -38,6 +40,19 @@ export const Layout: React.FC = () => {
   } = useThreat();
 
   const navigate = useNavigate();
+
+  // Remember what this visit saw, for the Brief's "since your last visit".
+  // Skipped when a feed failed: its ids would be missing and reappear as "new".
+  useEffect(() => {
+    if (!lastUpdated || Object.values(feedStatus).some(s => s === 'error')) return;
+    saveSnapshot({
+      at: lastUpdated.toISOString(),
+      kev: kev.map(k => k.cveID),
+      cves: cves.map(c => c.id),
+      c2: iocs.filter(i => i.type === 'c2-ip').map(i => i.value),
+      score: computePressure({ kev, cves, iocs, now: lastUpdated }).score,
+    });
+  }, [lastUpdated, feedStatus, kev, cves, iocs]);
   const [showHelp, setShowHelp] = useState(false);
 
   useKeyboardShortcuts((action: ShortcutAction) => {

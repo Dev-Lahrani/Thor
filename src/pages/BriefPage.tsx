@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
-import { Gauge } from 'lucide-react';
+import { Gauge, History, Skull } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { computePressure, type PressureLevel } from '../utils/pressure';
+import { diffSnapshot, sessionBaseline } from '../utils/snapshot';
+import { formatRelativeTime } from '../utils/helpers';
 
 const LEVEL_STYLE: Record<PressureLevel, { text: string; bg: string; label: string; color: string }> = {
   low: { text: 'text-low', bg: 'bg-low', label: 'Low', color: 'var(--color-low)' },
@@ -21,6 +23,26 @@ export const BriefPage: React.FC = () => {
     [kev, cves, iocs, lastUpdated],
   );
   const style = LEVEL_STYLE[pressure.level];
+
+  const diff = useMemo(
+    () =>
+      diffSnapshot(sessionBaseline(), {
+        at: new Date().toISOString(),
+        kev: kev.map(k => k.cveID),
+        cves: cves.map(c => c.id),
+        c2: iocs.filter(i => i.type === 'c2-ip').map(i => i.value),
+        score: pressure.score,
+      }),
+    [kev, cves, iocs, pressure.score],
+  );
+  const newKevEntries = useMemo(() => {
+    const ids = new Set(diff.newKev);
+    return kev.filter(k => ids.has(k.cveID));
+  }, [kev, diff.newKev]);
+  const newCritCves = useMemo(() => {
+    const ids = new Set(diff.newCves);
+    return cves.filter(c => ids.has(c.id) && c.cvssScore >= 9).sort((a, b) => b.cvssScore - a.cvssScore);
+  }, [cves, diff.newCves]);
   const lit = Math.round((pressure.score / 100) * SEGMENTS);
 
   return (
@@ -46,7 +68,14 @@ export const BriefPage: React.FC = () => {
               <span className={`font-mono font-bold text-6xl leading-none ${style.text}`}>{pressure.score}</span>
               <span className="font-mono text-dim text-sm">/ 100</span>
             </div>
-            <div className={`font-mono uppercase tracking-[1.6px] text-sm mt-2 ${style.text}`}>{style.label}</div>
+            <div className="flex items-center gap-3 mt-2">
+              <span className={`font-mono uppercase tracking-[1.6px] text-sm ${style.text}`}>{style.label}</span>
+              {diff.scoreDelta !== null && diff.scoreDelta !== 0 && (
+                <span className={`font-mono text-xs ${diff.scoreDelta > 0 ? 'text-crit' : 'text-ok'}`} title="Change since your last visit">
+                  {diff.scoreDelta > 0 ? '▲' : '▼'} {Math.abs(diff.scoreDelta)}
+                </span>
+              )}
+            </div>
             <div className="flex gap-[3px] mt-4" aria-hidden>
               {Array.from({ length: SEGMENTS }, (_, i) => (
                 <span key={i} className={`h-3 w-2 rounded-[1px] ${i < lit ? style.bg : 'bg-surface2'}`} />
@@ -75,6 +104,72 @@ export const BriefPage: React.FC = () => {
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Since your last visit */}
+      <section>
+        <h3 className="label-mono text-[11.5px] font-semibold text-muted mb-3 flex items-center gap-2">
+          <History className="w-3.5 h-3.5 text-accent" />
+          Since your last visit
+          {diff.since && <span className="text-dim normal-case tracking-normal">· {formatRelativeTime(diff.since)}</span>}
+        </h3>
+        {!diff.since ? (
+          <div className="panel px-4 py-6 font-mono text-xs text-dim">
+            First visit on this browser — Thor will remember what it saw and show what changed next time.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="gridlines grid-cols-2 md:grid-cols-4">
+              {[
+                { label: 'New KEV entries', value: diff.newKev.length, cls: 'text-crit' },
+                { label: 'New CVEs', value: diff.newCves.length, cls: 'text-accent' },
+                { label: 'New C2 servers', value: diff.newC2.length, cls: 'text-high' },
+                { label: 'C2 went offline', value: diff.goneC2.length, cls: 'text-ok' },
+              ].map(t => (
+                <div key={t.label} className="px-4 py-3">
+                  <div className={`stat-num text-2xl ${t.value ? t.cls : '!text-dim'}`}>{t.value}</div>
+                  <div className="stat-label mt-1.5">{t.label}</div>
+                </div>
+              ))}
+            </div>
+            {(newKevEntries.length > 0 || newCritCves.length > 0) && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div className="panel p-4">
+                  <span className="stat-label block mb-2">Newly exploited</span>
+                  {newKevEntries.length === 0 ? (
+                    <p className="text-xs text-dim">None.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {newKevEntries.slice(0, 8).map(k => (
+                        <li key={k.cveID} className="text-xs flex items-baseline gap-2">
+                          <a href={`https://nvd.nist.gov/vuln/detail/${k.cveID}`} target="_blank" rel="noopener noreferrer" className="font-mono text-crit hover:underline shrink-0">{k.cveID}</a>
+                          <span className="text-muted truncate">{k.vendorProject} {k.product}</span>
+                          {k.knownRansomwareCampaignUse === 'Known' && <Skull className="w-3 h-3 text-crit shrink-0 ml-auto" />}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div className="panel p-4">
+                  <span className="stat-label block mb-2">New critical CVEs</span>
+                  {newCritCves.length === 0 ? (
+                    <p className="text-xs text-dim">None.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {newCritCves.slice(0, 8).map(c => (
+                        <li key={c.id} className="text-xs flex items-baseline gap-2">
+                          <a href={`https://nvd.nist.gov/vuln/detail/${c.id}`} target="_blank" rel="noopener noreferrer" className="font-mono text-accent hover:underline shrink-0">{c.id}</a>
+                          <span className="text-muted truncate">{c.description}</span>
+                          <span className="font-mono text-[10px] text-ink ml-auto shrink-0">{c.cvssScore.toFixed(1)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useThreat } from '../context/ThreatContext';
 import type { SeverityLevel } from '../types';
 import { SEVERITY_COLORS, formatDate, formatRelativeTime } from '../utils/helpers';
+import { sessionBaseline } from '../utils/snapshot';
 import { kevDueStatus, summarizeKevDue, topKevVendors, type KevDueState } from '../utils/kev';
 import {
   Bug,
@@ -47,6 +48,12 @@ export const VulnerabilitiesPage: React.FC = () => {
   const [showOnlyKev, setShowOnlyKev] = useState(false);
   const [kevView, setKevView] = useState<KevView>('newest');
   const [kevLimit, setKevLimit] = useState(KEV_PAGE);
+
+  // KEV ids seen on the previous visit -> mark the rest as NEW
+  const seenKev = useMemo(() => {
+    const b = sessionBaseline();
+    return b ? new Set(b.kev) : null;
+  }, []);
 
   const dueSummary = useMemo(() => summarizeKevDue(kev), [kev]);
   const ransomwareCount = useMemo(
@@ -343,6 +350,9 @@ export const VulnerabilitiesPage: React.FC = () => {
                     >
                       {k.cveID}
                     </a>
+                    {seenKev && !seenKev.has(k.cveID) && (
+                      <span className="badge badge-cyan ml-2 mr-auto" title="Added since your last visit">New</span>
+                    )}
                     {k.knownRansomwareCampaignUse === 'Known' && (
                       <span className="badge badge-red">
                         <Skull className="w-3 h-3" />
