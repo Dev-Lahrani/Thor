@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseStack, normalizeTerm, kevMatchesItem, cveMatchesItem, matchStack } from './stack';
+import { parseStack, normalizeTerm, kevMatchesItem, cveMatchesItem, matchStack, newStackHits } from './stack';
 import type { CveRecord, KevEntry } from '../types';
 
 const kev = (p: Partial<KevEntry>): KevEntry => ({
@@ -87,5 +87,30 @@ describe('matchStack', () => {
     expect(res[1]).toMatchObject({ urgency: 2 }); // critical recent CVE
     expect(res[2]).toMatchObject({ urgency: 1 }); // historic KEV only
     expect(res[3]).toMatchObject({ urgency: 0 });
+  });
+});
+
+describe('newStackHits', () => {
+  const now = new Date('2026-06-30T00:00:00Z');
+  const all = [
+    kev({ cveID: 'NEW-1', dateAdded: '2026-06-29' }),
+    kev({ cveID: 'SEEN-1', dateAdded: '2026-06-20' }),
+    kev({ cveID: 'OLD-1', dateAdded: '2020-01-01' }),
+  ];
+  const matches = matchStack(
+    [{ raw: 'microsoft', vendor: 'microsoft' }, { raw: 'exchange', vendor: 'exchange' }],
+    all,
+    [],
+    now,
+  );
+
+  it('fires nothing on a first visit', () => {
+    expect(newStackHits(matches, null)).toEqual([]);
+  });
+
+  it('returns only unseen recent KEV, once each even if several items match', () => {
+    const hits = newStackHits(matches, new Set(['SEEN-1']));
+    expect(hits.map(h => h.kev.cveID)).toEqual(['NEW-1']);
+    expect(hits[0].item.raw).toBe('microsoft');
   });
 });

@@ -110,3 +110,31 @@ export function matchStack(
     return { item, kev, kevRecent, overdue, ransomware, cves: matchedCves, urgency };
   }).sort((a, b) => b.urgency - a.urgency || b.kevRecent.length - a.kevRecent.length || b.kev.length - a.kev.length);
 }
+
+export interface StackHit {
+  item: StackItem;
+  kev: KevEntry;
+}
+
+/**
+ * Recent KEV entries matching the stack that weren't seen before — the
+ * trigger for stack alerts. Returns nothing without a baseline (first visit),
+ * so opening Thor for the first time doesn't fire a flood of alerts. Only the
+ * recent window is considered: it's always inside the stored snapshot, so
+ * "absent from the baseline" really means "newly added".
+ */
+export function newStackHits(matches: StackMatch[], seenKev: Set<string> | null): StackHit[] {
+  if (!seenKev) return [];
+  const out: StackHit[] = [];
+  const emitted = new Set<string>();
+  for (const m of matches) {
+    for (const k of m.kevRecent) {
+      if (seenKev.has(k.cveID) || emitted.has(k.cveID)) continue;
+      emitted.add(k.cveID);
+      out.push({ item: m.item, kev: k });
+    }
+  }
+  return out;
+}
+
+export const STACK_ALERTS_KEY = 'thor_stack_alerts_v1';

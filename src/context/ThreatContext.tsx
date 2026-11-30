@@ -119,6 +119,8 @@ interface ThreatContextValue {
   refresh: () => Promise<void>;
   dismissNotification: (id: string) => void;
   dismissAllNotifications: () => void;
+  /** Push an out-of-band alert (e.g. a stack hit) into the notification tray */
+  pushAlert: (event: ThreatEvent) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
   setIsSettingsOpen: (open: boolean) => void;
   setIsExportOpen: (open: boolean) => void;
@@ -313,6 +315,13 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     setNotifications([]);
   }, []);
 
+  const pushAlert = useCallback((event: ThreatEvent) => {
+    setNotifications(prev => {
+      if (prev.some(n => n.event.id === event.id)) return prev;
+      return [{ id: `alert-${event.id}-${Date.now()}`, event, timestamp: new Date(), read: false }, ...prev].slice(0, 50);
+    });
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<UserSettings>) => {
     setSettings(prev => ({ ...prev, ...patch }));
   }, []);
@@ -361,6 +370,7 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     refresh,
     dismissNotification,
     dismissAllNotifications,
+    pushAlert,
     updateSettings,
     setIsSettingsOpen,
     setIsExportOpen,

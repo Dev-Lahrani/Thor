@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck, BellRing, BellOff } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
-import { matchStack, parseStack, type StackMatch } from '../utils/stack';
+import { matchStack, parseStack, STACK_ALERTS_KEY, type StackMatch } from '../utils/stack';
+import { desktopAlertsEnabled } from '../hooks/useStackAlerts';
 import { kevDueStatus } from '../utils/kev';
 import { formatRelativeTime } from '../utils/helpers';
 
@@ -24,6 +25,21 @@ export const StackPage: React.FC = () => {
   const { kevAll, cves } = useThreat();
   const [text, setText] = useStackText();
   const [open, setOpen] = useState<string | null>(null);
+  const [desktop, setDesktop] = useState<boolean>(
+    () => desktopAlertsEnabled() && typeof Notification !== 'undefined' && Notification.permission === 'granted',
+  );
+  const notificationsSupported = typeof Notification !== 'undefined';
+
+  const toggleDesktop = async () => {
+    const persist = (on: boolean) => {
+      try { localStorage.setItem(STACK_ALERTS_KEY, on ? '1' : '0'); } catch { /* storage unavailable */ }
+      setDesktop(on);
+    };
+    if (desktop) return persist(false);
+    if (!notificationsSupported) return;
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    persist(perm === 'granted');
+  };
 
   const items = useMemo(() => parseStack(text), [text]);
   const matches = useMemo(() => matchStack(items, kevAll, cves), [items, kevAll, cves]);
@@ -73,6 +89,25 @@ export const StackPage: React.FC = () => {
               placeholder={'fortinet fortios\nmicrosoft exchange\ncitrix\natlassian confluence\n# comments are fine'}
               className="w-full resize-y bg-transparent px-4 py-3 font-mono text-[12px] leading-relaxed text-ink placeholder:text-dim focus:outline-none"
             />
+          </div>
+          <div className="panel px-4 py-3 flex items-center gap-3">
+            {desktop ? <BellRing className="w-4 h-4 text-accent shrink-0" /> : <BellOff className="w-4 h-4 text-dim shrink-0" />}
+            <div className="flex-1 min-w-0">
+              <div className="text-xs text-ink">Alert me when my stack is hit</div>
+              <div className="text-[11px] text-dim">
+                In-app alerts are always on. {notificationsSupported ? 'Desktop notifications fire while Thor is open.' : 'Desktop notifications are not supported in this browser.'}
+              </div>
+            </div>
+            <button
+              onClick={() => void toggleDesktop()}
+              disabled={!notificationsSupported}
+              aria-pressed={desktop}
+              className={`font-mono text-[10.5px] uppercase tracking-wide px-2.5 py-1 rounded border shrink-0 disabled:opacity-40 ${
+                desktop ? 'border-accent-soft text-accent bg-accent-soft/30' : 'border-line text-muted hover:text-ink'
+              }`}
+            >
+              Desktop {desktop ? 'on' : 'off'}
+            </button>
           </div>
           <div>
             <span className="stat-label block mb-2">Quick add</span>

@@ -8,6 +8,7 @@ const ThreatTrends = lazy(() => import('../components/ThreatTrends').then(m => (
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import type { ShortcutAction } from '../utils/shortcuts';
 import { saveSnapshot } from '../utils/snapshot';
+import { useStackAlerts } from '../hooks/useStackAlerts';
 import { computePressure } from '../utils/pressure';
 import { useThreat } from '../context/ThreatContext';
 
@@ -42,6 +43,7 @@ export const Layout: React.FC = () => {
   } = useThreat();
 
   const navigate = useNavigate();
+  useStackAlerts();
 
   // Remember what this visit saw, for the Brief's "since your last visit".
   // Skipped when a feed failed: its ids would be missing and reappear as "new".
