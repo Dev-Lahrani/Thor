@@ -1,6 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { Header, Footer, NotificationToast, SettingsModal, ExportModal, ThreatTrends, Globe3D, LoadingScreen, ShortcutsHelp } from '../components';
+import { Header, Footer, NotificationToast, SettingsModal, ExportModal, LoadingScreen, ShortcutsHelp } from '../components';
+
+// Heavy, rarely-opened panels: loaded on first open
+const Globe3D = lazy(() => import('../components/Globe3D').then(m => ({ default: m.Globe3D })));
+const ThreatTrends = lazy(() => import('../components/ThreatTrends').then(m => ({ default: m.ThreatTrends })));
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import type { ShortcutAction } from '../utils/shortcuts';
 import { saveSnapshot } from '../utils/snapshot';
@@ -101,7 +105,16 @@ export const Layout: React.FC = () => {
       />
 
       <div className="flex-1 overflow-hidden">
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="h-full flex items-center justify-center font-mono text-[11px] text-dim uppercase tracking-wide">
+              <span className="status-dot bg-med animate-pulse mr-2" />
+              Loading view…
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </div>
 
       <Footer feedStatus={feedStatus} />
@@ -135,18 +148,23 @@ export const Layout: React.FC = () => {
 
       <ShortcutsHelp isOpen={showHelp} onClose={() => setShowHelp(false)} />
 
-      <ThreatTrends
-        events={filteredEvents}
-        isOpen={showTrends}
-        onClose={() => setShowTrends(false)}
-      />
-
-      <Globe3D
-        events={filteredEvents}
-        isOpen={showGlobe}
-        onClose={() => setShowGlobe(false)}
-        onSelectEvent={selectEvent}
-      />
+      <Suspense fallback={null}>
+        {showTrends && (
+          <ThreatTrends
+            events={filteredEvents}
+            isOpen={showTrends}
+            onClose={() => setShowTrends(false)}
+          />
+        )}
+        {showGlobe && (
+          <Globe3D
+            events={filteredEvents}
+            isOpen={showGlobe}
+            onClose={() => setShowGlobe(false)}
+            onSelectEvent={selectEvent}
+          />
+        )}
+      </Suspense>
 
       {error && (
         <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass rounded-lg p-3 border border-crit/30 animate-fade-in">

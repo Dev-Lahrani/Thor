@@ -1,9 +1,18 @@
-import { StrictMode } from 'react'
+import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import './index.css'
 import { ThreatProvider } from './context/ThreatContext'
-import { Layout, MapView, VulnerabilitiesPage, ThreatIntelPage, DataBreachPage, TriagePage, StackPage, BriefPage } from './pages'
+import { Layout, MapView } from './pages'
+
+// Route-level code splitting: the map is the landing view, everything else
+// loads on first visit (the Suspense boundary lives in Layout).
+const VulnerabilitiesPage = lazy(() => import('./pages/VulnerabilitiesPage').then(m => ({ default: m.VulnerabilitiesPage })))
+const ThreatIntelPage = lazy(() => import('./pages/ThreatIntelPage').then(m => ({ default: m.ThreatIntelPage })))
+const DataBreachPage = lazy(() => import('./pages/DataBreachPage').then(m => ({ default: m.DataBreachPage })))
+const TriagePage = lazy(() => import('./pages/TriagePage').then(m => ({ default: m.TriagePage })))
+const StackPage = lazy(() => import('./pages/StackPage').then(m => ({ default: m.StackPage })))
+const BriefPage = lazy(() => import('./pages/BriefPage').then(m => ({ default: m.BriefPage })))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

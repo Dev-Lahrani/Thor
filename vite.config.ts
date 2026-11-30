@@ -25,6 +25,9 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // The only chunk over 500 kB is the lazily-loaded 3D globe (three.js),
+  // fetched when the globe is first opened — not part of the initial load.
+  build: { chunkSizeWarningLimit: 1000 },
   server: { proxy: feedProxy },
   preview: { proxy: feedProxy },
 })
