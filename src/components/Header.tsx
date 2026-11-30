@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </div>
 
-        <nav className="flex items-stretch gap-0.5 min-w-0 overflow-x-auto [scrollbar-width:none]">
+        <nav className="flex items-stretch gap-0.5 min-w-0 overflow-x-auto no-scrollbar">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
             const isActive = location.pathname === to;
             return (
@@ -111,8 +111,8 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Stats + refresh */}
       <div className="flex items-center gap-3 py-2 shrink-0">
         {/* Wrapper carries the breakpoint: .gridlines sets display:grid outside the
-            utilities layer, so `hidden` on the same element never applied */}
-        <div className="hidden xl:block">
+            utilities layer, so `hidden` on the same element never applied. 2xl: the eight tabs need the room below that */}
+        <div className="hidden 2xl:block">
         <div className="gridlines grid-flow-col auto-cols-max rounded font-mono text-[11px]">
           <div className="px-2.5 py-1 flex items-center gap-1.5">
             <span className="text-accent font-bold">{totalEvents}</span>

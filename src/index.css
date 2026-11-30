@@ -114,6 +114,9 @@
 *::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb { background: #3a362f; border-radius: 2px; }
 *::-webkit-scrollbar-thumb:hover { background: #5a564d; }
+/* Horizontally scrollable strips (header tabs) scroll without a visible bar */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 html, body {
   background: var(--color-bg);
