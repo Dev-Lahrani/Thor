@@ -96,7 +96,7 @@ export const VulnerabilitiesPage: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center border border-crit/20">
+            <div className="w-9 h-9 rounded bg-surface flex items-center justify-center border border-crit/20">
               <Bug className="w-4 h-4 text-crit" />
             </div>
             Vulnerabilities
@@ -167,7 +167,7 @@ export const VulnerabilitiesPage: React.FC = () => {
       </div>
 
       {/* CVE table */}
-      <div className="glass-card rounded-2xl border border-white/[0.06] overflow-hidden">
+      <div className="panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

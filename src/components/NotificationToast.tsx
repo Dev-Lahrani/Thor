@@ -60,7 +60,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
 
       {/* Notification List */}
       {isExpanded && (
-        <div className="glass-darker rounded-xl overflow-hidden animate-slide-in">
+        <div className="glass-darker rounded overflow-hidden animate-slide-in">
           <div className="p-3 border-b border-white/10 flex items-center justify-between">
             <span className="text-sm font-medium text-white">
               Notifications ({notifications.length})
@@ -141,7 +141,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
             return (
               <div
                 key={notification.id}
-                className={`glass-darker rounded-xl p-3 border ${colors.border} animate-slide-in cursor-pointer hover:bg-white/5 transition-colors`}
+                className={`glass-darker rounded p-3 border ${colors.border} animate-slide-in cursor-pointer hover:bg-white/5 transition-colors`}
                 onClick={() => onSelectEvent(notification.event)}
               >
                 <div className="flex items-start gap-3">

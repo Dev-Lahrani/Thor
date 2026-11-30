@@ -155,7 +155,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       {/* Search Results Dropdown */}
       {isOpen && query.length >= 2 && (
-        <div className="absolute top-full left-0 right-0 mt-2 glass-darker rounded-xl overflow-hidden z-50 max-h-96 overflow-y-auto w-96">
+        <div className="absolute top-full left-0 right-0 mt-2 glass-darker rounded overflow-hidden z-50 max-h-96 overflow-y-auto w-96">
           {!hasResults && (
             <div className="p-4 text-center text-gray-500 text-sm">
               No results found

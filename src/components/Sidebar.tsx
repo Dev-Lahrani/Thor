@@ -44,11 +44,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const alertStyle = ALERT_COLORS[alertLevel];
 
     return (
-      <div className="p-4 glass-darker rounded-xl animate-slide-in max-h-[60vh] overflow-y-auto">
+      <div className="p-4 glass-darker rounded animate-slide-in max-h-[60vh] overflow-y-auto">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
             <div
-              className="p-3 rounded-xl relative"
+              className="p-3 rounded relative"
               style={{ backgroundColor: info.bgColor }}
             >
               <span style={{ color: info.color }}>
@@ -242,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={event.id}
                 onClick={() => onSelectEvent(event)}
                 className={`
-                  p-3 rounded-xl cursor-pointer transition-all duration-300
+                  p-3 rounded cursor-pointer transition-all duration-300
                   animate-fade-in border group
                   ${isSelected
                     ? 'glass-card border-opacity-100'
@@ -257,7 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className="p-2.5 rounded-xl flex-shrink-0 relative transition-transform duration-300 "
+                    className="p-2.5 rounded flex-shrink-0 relative transition-transform duration-300 "
                     style={{
                       background: `${info.color}14`,
                       border: `1px solid ${info.color}30`,

@@ -184,7 +184,7 @@ export const Globe3D: React.FC<Globe3DProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className={`fixed ${isFullscreen ? 'inset-0' : 'inset-4'} bg-black/90 flex flex-col z-50 ${isFullscreen ? '' : 'rounded-xl overflow-hidden'}`}>
+    <div className={`fixed ${isFullscreen ? 'inset-0' : 'inset-4'} bg-black/90 flex flex-col z-50 ${isFullscreen ? '' : 'rounded overflow-hidden'}`}>
       {/* Header */}
       <div className="p-4 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-3">

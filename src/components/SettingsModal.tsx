@@ -49,13 +49,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
       {/* Modal */}
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md z-50 animate-scale-in">
-        <div className="glass-card rounded-2xl border border-white/[0.08] shadow-2xl">
+        <div className="glass-card rounded border border-white/[0.08] shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
             <h2 className="text-lg font-bold text-white">Settings</h2>
             <button
               onClick={onClose}
-              className="p-2.5 hover:bg-white/[0.06] rounded-xl transition-all duration-300 border border-transparent hover:border-white/10"
+              className="p-2.5 hover:bg-white/[0.06] rounded transition-all duration-300 border border-transparent hover:border-white/10"
             >
               <X className="w-5 h-5 text-gray-400" />
             </button>
@@ -70,7 +70,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Notifications
               </label>
               <div className="space-y-2">
-                <div className="flex items-center justify-between p-3.5 bg-white/[0.03] rounded-xl border border-white/[0.04]">
+                <div className="flex items-center justify-between p-3.5 bg-white/[0.03] rounded border border-white/[0.04]">
                   <span className="text-sm text-white">Enable Notifications</span>
                   <button
                     onClick={() => onUpdateSettings({ notificationsEnabled: !settings.notificationsEnabled })}
@@ -84,7 +84,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between p-3.5 bg-white/[0.03] rounded-xl border border-white/[0.04]">
+                <div className="flex items-center justify-between p-3.5 bg-white/[0.03] rounded border border-white/[0.04]">
                   <span className="text-sm text-white flex items-center gap-2">
                     {settings.soundEnabled ? <Volume2 className="w-4 h-4 text-accent" /> : <VolumeX className="w-4 h-4 text-gray-500" />}
                     Sound
@@ -101,7 +101,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                 </div>
 
-                <div className="p-3.5 bg-white/[0.03] rounded-xl border border-white/[0.04]">
+                <div className="p-3.5 bg-white/[0.03] rounded border border-white/[0.04]">
                   <span className="text-sm text-white mb-2 flex items-center gap-2">
                     <ShieldAlert className="w-4 h-4 text-crit" />
                     Minimum Severity
@@ -128,7 +128,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Auto Refresh
               </label>
               <div className="space-y-2">
-                <div className="flex items-center justify-between p-3.5 bg-white/[0.03] rounded-xl border border-white/[0.04]">
+                <div className="flex items-center justify-between p-3.5 bg-white/[0.03] rounded border border-white/[0.04]">
                   <span className="text-sm text-white">Enable Auto Refresh</span>
                   <button
                     onClick={() => onUpdateSettings({ autoRefresh: !settings.autoRefresh })}
@@ -143,7 +143,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {settings.autoRefresh && (
-                  <div className="p-3.5 bg-white/[0.03] rounded-xl border border-white/[0.04]">
+                  <div className="p-3.5 bg-white/[0.03] rounded border border-white/[0.04]">
                     <span className="text-sm text-white mb-2 block">Refresh Interval</span>
                     <select
                       value={settings.refreshInterval}

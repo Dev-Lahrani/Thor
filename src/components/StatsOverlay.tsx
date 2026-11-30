@@ -48,7 +48,7 @@ export const StatsOverlay: React.FC<StatsOverlayProps> = ({
 
   return (
     <div className="absolute top-20 left-4 z-20 space-y-3 w-72">
-      <div className="glass-darker rounded-2xl p-5 animate-slide-in border border-white/5 shadow-xl">
+      <div className="glass-darker rounded p-5 animate-slide-in border border-white/5 shadow-xl">
         <h3 className="text-[10px] text-gray-500 uppercase tracking-[0.15em] font-semibold mb-4 flex items-center gap-2">
           <Activity className="w-3.5 h-3.5 text-accent" />
           Threat Statistics
@@ -134,7 +134,7 @@ export const StatsOverlay: React.FC<StatsOverlayProps> = ({
 
       {/* Top source countries */}
       {topCountries.length > 0 && (
-        <div className="glass-darker rounded-xl p-4 animate-slide-in" style={{ animationDelay: '100ms' }}>
+        <div className="glass-darker rounded p-4 animate-slide-in" style={{ animationDelay: '100ms' }}>
           <h3 className="text-xs text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
             <Globe className="w-4 h-4" />
             Top Source Countries
@@ -154,7 +154,7 @@ export const StatsOverlay: React.FC<StatsOverlayProps> = ({
         </div>
       )}
 
-      <div className="glass-darker rounded-xl p-4 animate-slide-in" style={{ animationDelay: '200ms' }}>
+      <div className="glass-darker rounded p-4 animate-slide-in" style={{ animationDelay: '200ms' }}>
         <h3 className="text-xs text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
           <Database className="w-4 h-4" />
           Feeds

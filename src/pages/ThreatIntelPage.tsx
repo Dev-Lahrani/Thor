@@ -39,10 +39,10 @@ interface InfoconResponse {
 
 // ISC may answer either {"infocon": N} or {"status": "green|yellow|orange|red"}
 const statusLevels: Record<string, { label: string; color: string; bg: string }> = {
-  green: { label: 'GREEN — All Clear', color: 'text-green-400', bg: 'bg-green-500/15 border-green-500/30' },
-  yellow: { label: 'YELLOW — Elevated', color: 'text-yellow-400', bg: 'bg-yellow-500/15 border-yellow-500/30' },
-  orange: { label: 'ORANGE — Significant Threat', color: 'text-orange-400', bg: 'bg-orange-500/15 border-orange-500/30' },
-  red: { label: 'RED — Extreme Threat', color: 'text-red-400', bg: 'bg-red-500/15 border-red-500/30' },
+  green: { label: 'GREEN — All Clear', color: 'text-ok', bg: 'border-l-ok' },
+  yellow: { label: 'YELLOW — Elevated', color: 'text-med', bg: 'border-l-med' },
+  orange: { label: 'ORANGE — Significant Threat', color: 'text-high', bg: 'border-l-high' },
+  red: { label: 'RED — Extreme Threat', color: 'text-crit', bg: 'border-l-crit' },
 };
 
 const infoconLevels: Record<number, { label: string; color: string; bg: string }> = {
@@ -173,7 +173,7 @@ export const ThreatIntelPage: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center border border-high/20">
+            <div className="w-9 h-9 rounded bg-surface flex items-center justify-center border border-high/20">
               <Radar className="w-4 h-4 text-high" />
             </div>
             Threat Intelligence
@@ -185,10 +185,10 @@ export const ThreatIntelPage: React.FC = () => {
       </div>
 
       {/* Infocon status strip */}
-      <div className={`rounded-xl border px-4 py-3 flex items-center gap-3 ${infoconInfo.info?.bg || 'bg-white/[0.03] border-white/10'}`}>
+      <div className={`rounded bg-surface border border-line border-l-2 px-4 py-2.5 flex items-center gap-3 ${infoconInfo.info?.bg || 'border-l-line2'}`}>
         <Activity className={`w-4 h-4 ${infoconInfo.info?.color || 'text-gray-500'}`} />
         <div>
-          <span className={`text-sm font-semibold ${infoconInfo.info?.color || 'text-gray-500'}`}>
+          <span className={`font-mono text-xs uppercase tracking-wide font-semibold ${infoconInfo.info?.color || 'text-gray-500'}`}>
             {infoconInfo.info ? `ISC Threat Level: ${infoconInfo.info.label}` : 'Loading ISC threat level...'}
           </span>
           {infoconInfo.updated && (
@@ -209,20 +209,18 @@ export const ThreatIntelPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1.5 bg-white/5 rounded-lg p-1 w-fit">
+      <div className="flex items-center gap-1 border-b border-line" role="tablist">
         {tabs.map(({ id, label, icon, count, color }) => (
           <button
             key={id}
+            role="tab"
+            aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              tab === id ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'
-            }`}
+            className={`tab-aegis ${tab === id ? 'active' : ''} flex items-center gap-2 px-3 py-2.5`}
           >
             <span className={tab === id ? color : undefined}>{icon}</span>
             {label}
-            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${tab === id ? 'bg-white/10 text-white' : 'bg-white/5 text-gray-500'}`}>
-              {count}
-            </span>
+            <span className="text-[10px] px-1.5 rounded-sm border border-line bg-surface2 text-dim">{count}</span>
           </button>
         ))}
       </div>
@@ -261,7 +259,7 @@ export const ThreatIntelPage: React.FC = () => {
       </div>
 
       {/* IOC list */}
-      <div className="glass-card rounded-2xl border border-white/[0.06] overflow-hidden">
+      <div className="panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -318,8 +316,8 @@ export const ThreatIntelPage: React.FC = () => {
                       {ioc.lastSeen ? formatRelativeTime(ioc.lastSeen) : 'active'}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`text-[10px] px-2 py-0.5 rounded-md uppercase font-bold ${
-                        ioc.confidence === 'high' ? 'bg-green-500/15 text-green-400' : ioc.confidence === 'medium' ? 'bg-yellow-500/15 text-yellow-400' : 'bg-gray-500/15 text-gray-400'
+                      <span className={`badge ${
+                        ioc.confidence === 'high' ? 'badge-green' : ioc.confidence === 'medium' ? 'badge-yellow' : 'text-muted border-line'
                       }`}>
                         {ioc.confidence}
                       </span>

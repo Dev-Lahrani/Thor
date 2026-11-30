@@ -37,7 +37,7 @@ export const DataBreachPage: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center border border-low/20">
+            <div className="w-9 h-9 rounded bg-surface flex items-center justify-center border border-low/20">
               <Database className="w-4 h-4 text-low" />
             </div>
             Data Breaches
@@ -110,7 +110,7 @@ export const DataBreachPage: React.FC = () => {
           </div>
         ) : (
           filtered.map(b => (
-            <div key={b.name} className="glass-card rounded-xl p-4 border border-white/[0.06] flex flex-col">
+            <div key={b.name} className="glass-card rounded p-4 border border-white/[0.06] flex flex-col">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-sm font-bold text-white truncate">{b.name}</h3>
                 <div className="flex items-center gap-1">
@@ -140,7 +140,8 @@ export const DataBreachPage: React.FC = () => {
                 </div>
               </div>
 
-              <p className="text-xs text-gray-400 line-clamp-3 mb-3 flex-1">{b.description}</p>
+              <p className="text-xs text-gray-400 line-clamp-3 mb-3">{b.description}</p>
+              <div className="flex-1" />
 
               <div className="flex flex-wrap gap-1 mb-3">
                 {b.dataClasses.slice(0, 6).map(cls => (

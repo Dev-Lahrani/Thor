@@ -120,18 +120,18 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4">
-      <div className="glass-card rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col border border-white/[0.08] shadow-2xl animate-scale-in">
+      <div className="glass-card rounded w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col border border-white/[0.08] shadow-2xl animate-scale-in">
         {/* Header */}
         <div className="p-5 border-b border-white/[0.06] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center border border-low/20">
+            <div className="w-9 h-9 rounded bg-surface flex items-center justify-center border border-low/20">
               <BarChart3 className="w-4 h-4 text-low" />
             </div>
             <h2 className="text-lg font-bold text-white">Threat Trends & Analytics</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2.5 hover:bg-white/[0.06] rounded-xl text-gray-400 hover:text-white transition-all duration-300 border border-transparent hover:border-white/10"
+            className="p-2.5 hover:bg-white/[0.06] rounded text-gray-400 hover:text-white transition-all duration-300 border border-transparent hover:border-white/10"
           >
             <X className="w-5 h-5" />
           </button>
@@ -141,28 +141,28 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
         <div className="flex-1 overflow-y-auto p-5">
           {/* Quick Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <div className="glass-card rounded-2xl p-4 border border-white/[0.06]">
+            <div className="glass-card rounded p-4 border border-white/[0.06]">
               <div className="flex items-center gap-2 text-gray-500 mb-2">
                 <Activity className="w-3.5 h-3.5" />
                 <span className="text-[10px] uppercase tracking-widest font-medium">Total Signals</span>
               </div>
               <div className="text-3xl font-bold font-mono text-accent">{totalEvents}</div>
             </div>
-            <div className="glass-card rounded-2xl p-4 border border-white/[0.06]">
+            <div className="glass-card rounded p-4 border border-white/[0.06]">
               <div className="flex items-center gap-2 text-gray-500 mb-2">
                 <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
                 <span className="text-[10px] uppercase tracking-widest font-medium">Critical</span>
               </div>
               <div className="text-3xl font-bold font-mono text-red-400">{criticalEvents}</div>
             </div>
-            <div className="glass-card rounded-2xl p-4 border border-white/[0.06]">
+            <div className="glass-card rounded p-4 border border-white/[0.06]">
               <div className="flex items-center gap-2 text-gray-500 mb-2">
                 <TrendingUp className="w-3.5 h-3.5 text-low" />
                 <span className="text-[10px] uppercase tracking-widest font-medium">Avg CVSS</span>
               </div>
               <div className="text-3xl font-bold font-mono text-low">{avgCvss.toFixed(1)}</div>
             </div>
-            <div className="glass-card rounded-2xl p-4 border border-white/[0.06]">
+            <div className="glass-card rounded p-4 border border-white/[0.06]">
               <div className="flex items-center gap-2 text-gray-500 mb-2">
                 <ShieldAlert className="w-3.5 h-3.5 text-crit" />
                 <span className="text-[10px] uppercase tracking-widest font-medium">Ransomware Tags</span>
@@ -173,7 +173,7 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Category Distribution */}
-            <div className="glass-card rounded-2xl p-5 border border-white/[0.06]">
+            <div className="glass-card rounded p-5 border border-white/[0.06]">
               <h3 className="text-sm font-medium text-white mb-4 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-accent/15 flex items-center justify-center">
                   <PieChartIcon className="w-3.5 h-3.5 text-accent" />
@@ -217,7 +217,7 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
             </div>
 
             {/* Severity Distribution */}
-            <div className="glass-card rounded-2xl p-5 border border-white/[0.06]">
+            <div className="glass-card rounded p-5 border border-white/[0.06]">
               <h3 className="text-sm font-medium text-white mb-4 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-orange-500/15 flex items-center justify-center">
                   <AlertTriangle className="w-3.5 h-3.5 text-orange-400" />
@@ -254,7 +254,7 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
             </div>
 
             {/* 24-Hour Timeline */}
-            <div className="glass-card rounded-2xl p-5 lg:col-span-2 border border-white/[0.06]">
+            <div className="glass-card rounded p-5 lg:col-span-2 border border-white/[0.06]">
               <h3 className="text-sm font-medium text-white mb-4 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-ok/15 flex items-center justify-center">
                   <TrendingUp className="w-3.5 h-3.5 text-ok" />
@@ -283,7 +283,7 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
             </div>
 
             {/* CVSS Distribution */}
-            <div className="glass-card rounded-2xl p-5 lg:col-span-2 border border-white/[0.06]">
+            <div className="glass-card rounded p-5 lg:col-span-2 border border-white/[0.06]">
               <h3 className="text-sm font-medium text-white mb-4 flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-crit/15 flex items-center justify-center">
                   <BarChart3 className="w-3.5 h-3.5 text-crit" />
