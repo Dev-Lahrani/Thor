@@ -307,7 +307,12 @@ export function normalizeNvdCve(item: NvdCveItem): CveRecord | null {
 
 const KEV_MAX_AGE_DAYS = 180;
 
-export async function fetchKevEntries(): Promise<KevEntry[]> {
+/**
+ * The full CISA KEV catalog (all years), newest first. Used for matching —
+ * triage and stack watch must recognise e.g. a 2021 Log4Shell entry even
+ * though the dashboard views only show recent additions.
+ */
+export async function fetchKevCatalog(): Promise<KevEntry[]> {
   return cached('kev', 30 * 60 * 1000, async () => {
     const parse = (raw: unknown): KevCatalog | null => {
       if (
@@ -322,9 +327,8 @@ export async function fetchKevEntries(): Promise<KevEntry[]> {
     const catalog = await relayFetch<KevCatalog>(KEV_FEED, parse, '/feeds/kev');
     if (!catalog) throw new Error('KEV feed unavailable');
 
-    const cutoff = Date.now() - KEV_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
     return catalog.vulnerabilities
-      .filter(v => v && typeof v.cveID === 'string' && new Date(v.dateAdded).getTime() >= cutoff)
+      .filter(v => v && typeof v.cveID === 'string')
       .sort((a, b) => new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime())
       .map(v => ({
         cveID: v.cveID,
@@ -340,6 +344,16 @@ export async function fetchKevEntries(): Promise<KevEntry[]> {
         cwes: v.cwes?.map(c => c.cweID),
       }));
   });
+}
+
+/** KEV entries added within the last KEV_MAX_AGE_DAYS (what the dashboard shows). */
+export function recentKev(all: KevEntry[], now: number = Date.now()): KevEntry[] {
+  const cutoff = now - KEV_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+  return all.filter(v => new Date(v.dateAdded).getTime() >= cutoff);
+}
+
+export async function fetchKevEntries(): Promise<KevEntry[]> {
+  return recentKev(await fetchKevCatalog());
 }
 
 // ------------------------------------------------------------
@@ -619,6 +633,8 @@ export interface ThreatFeedResult {
   events: ThreatEvent[];
   cves: CveRecord[];
   kev: KevEntry[];
+  /** Entire KEV catalog, for matching (triage, stack watch) */
+  kevAll: KevEntry[];
   iocs: IocIndicator[];
   breaches: BreachRecord[];
   feedStatus: FeedStatusMap;
@@ -639,15 +655,16 @@ export async function fetchThreatFeeds(): Promise<ThreatFeedResult> {
     }
   };
 
-  const [cves, kev, c2Ips, attackerIps, phishing, breaches] = await Promise.all([
+  const [cves, kevAll, c2Ips, attackerIps, phishing, breaches] = await Promise.all([
     track('nvd', () => fetchRecentCves(3, 150)),
-    track('kev', fetchKevEntries),
+    track('kev', fetchKevCatalog),
     track('feodo', fetchC2Ips),
     track('dshield', fetchAttackerIps),
     track('openphish', () => fetchPhishingUrls(40)),
     track('hibp', fetchBreaches),
   ]);
 
+  const kev = recentKev(kevAll);
   const iocs = [...c2Ips, ...attackerIps, ...phishing];
 
   // Geolocate all IP-based IOCs
@@ -747,5 +764,5 @@ export async function fetchThreatFeeds(): Promise<ThreatFeedResult> {
   // Sort newest first
   events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  return { events, cves, kev, iocs, breaches, feedStatus };
+  return { events, cves, kev, kevAll, iocs, breaches, feedStatus };
 }

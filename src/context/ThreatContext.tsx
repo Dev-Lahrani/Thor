@@ -86,6 +86,8 @@ interface ThreatContextValue {
   events: ThreatEvent[];
   cves: CveRecord[];
   kev: KevEntry[];
+  /** Full KEV catalog (all years) for matching */
+  kevAll: KevEntry[];
   iocs: IocIndicator[];
   breaches: BreachRecord[];
   loading: boolean;
@@ -141,6 +143,7 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [events, setEvents] = useState<ThreatEvent[]>([]);
   const [cves, setCves] = useState<CveRecord[]>([]);
   const [kev, setKev] = useState<KevEntry[]>([]);
+  const [kevAll, setKevAll] = useState<KevEntry[]>([]);
   const [iocs, setIocs] = useState<IocIndicator[]>([]);
   const [breaches, setBreaches] = useState<BreachRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -225,6 +228,7 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setEvents(result.events);
       setCves(result.cves);
       setKev(result.kev);
+      setKevAll(result.kevAll);
       setIocs(result.iocs);
       setBreaches(result.breaches);
       setFeedStatus(result.feedStatus);
@@ -333,6 +337,7 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     events,
     cves,
     kev,
+    kevAll,
     iocs,
     breaches,
     loading,

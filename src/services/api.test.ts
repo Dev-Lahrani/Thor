@@ -184,3 +184,13 @@ describe('feed timeouts', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 });
+
+describe('recentKev', () => {
+  it('keeps only entries added within the last 180 days', async () => {
+    const { recentKev } = await import('./api');
+    const now = Date.parse('2026-06-30T00:00:00Z');
+    const mk = (cveID: string, dateAdded: string) => ({ cveID, dateAdded }) as import('../types').KevEntry;
+    const out = recentKev([mk('NEW', '2026-06-01'), mk('EDGE', '2026-01-02'), mk('OLD', '2021-12-10')], now);
+    expect(out.map(k => k.cveID)).toEqual(['NEW', 'EDGE']);
+  });
+});

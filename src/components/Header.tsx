@@ -9,6 +9,7 @@ import {
   Radar,
   Database,
   ShieldAlert,
+  ScanSearch,
   Fish,
   Radio,
 } from 'lucide-react';
@@ -37,6 +38,7 @@ const NAV_ITEMS = [
   { to: '/vulnerabilities', label: 'Vulns', icon: Bug },
   { to: '/threat-intel', label: 'Intel', icon: Radar },
   { to: '/breaches', label: 'Breaches', icon: Database },
+  { to: '/triage', label: 'Triage', icon: ScanSearch },
 ];
 
 export const Header: React.FC<HeaderProps> = ({

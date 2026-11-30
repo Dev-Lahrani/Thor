@@ -24,6 +24,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { keys: ['2'], label: 'Vulnerabilities', action: { type: 'navigate', to: '/vulnerabilities' } },
   { keys: ['3'], label: 'Threat intel', action: { type: 'navigate', to: '/threat-intel' } },
   { keys: ['4'], label: 'Breaches', action: { type: 'navigate', to: '/breaches' } },
+  { keys: ['5'], label: 'Triage (paste & match)', action: { type: 'navigate', to: '/triage' } },
   { keys: ['/'], label: 'Focus search / filter', action: { type: 'focus-search' } },
   { keys: ['r'], label: 'Refresh feeds', action: { type: 'refresh' } },
   { keys: ['e'], label: 'Export', action: { type: 'export' } },
