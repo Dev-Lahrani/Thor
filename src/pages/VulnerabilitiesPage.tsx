@@ -3,6 +3,7 @@ import { useThreat } from '../context/ThreatContext';
 import type { SeverityLevel } from '../types';
 import { SEVERITY_COLORS, formatDate, formatRelativeTime } from '../utils/helpers';
 import { sessionBaseline } from '../utils/snapshot';
+import { decodeCvssVector, type MetricRisk } from '../utils/cvss';
 import { kevDueStatus, summarizeKevDue, topKevVendors, type KevDueState } from '../utils/kev';
 import {
   Bug,
@@ -33,6 +34,8 @@ const DUE_STYLE: Record<KevDueState, { text: string; label: (d: number | null) =
 
 const KEV_PAGE = 9;
 
+const RISK_TEXT: Record<MetricRisk, string> = { bad: 'text-crit', warn: 'text-med', ok: 'text-ok' };
+
 const sevFilters: Array<{ value: SevFilter; label: string }> = [
   { value: 'all', label: 'All' },
   { value: 'critical', label: 'Critical' },
@@ -46,6 +49,7 @@ export const VulnerabilitiesPage: React.FC = () => {
   const [sevFilter, setSevFilter] = useState<SevFilter>('all');
   const [query, setQuery] = useState('');
   const [showOnlyKev, setShowOnlyKev] = useState(false);
+  const [expandedCve, setExpandedCve] = useState<string | null>(null);
   const [kevView, setKevView] = useState<KevView>('newest');
   const [kevLimit, setKevLimit] = useState(KEV_PAGE);
 
@@ -199,10 +203,14 @@ export const VulnerabilitiesPage: React.FC = () => {
                 filteredCves.map(cve => {
                   const sevStyle = SEVERITY_COLORS[cve.severity];
                   const kevEntry = kevByCve[cve.id];
+                  const isOpen = expandedCve === cve.id;
+                  const decoded = isOpen ? decodeCvssVector(cve.cvssVector) : null;
                   return (
+                    <React.Fragment key={cve.id}>
                     <tr
-                      key={cve.id}
-                      className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
+                      onClick={() => setExpandedCve(isOpen ? null : cve.id)}
+                      aria-expanded={isOpen}
+                      className={`border-b border-white/5 cursor-pointer transition-colors ${isOpen ? 'bg-surface2' : 'hover:bg-white/[0.03]'}`}
                     >
                       <td className="px-4 py-3 font-mono text-accent">{cve.id}</td>
                       <td className="px-4 py-3 text-gray-300 max-w-[200px] truncate">
@@ -242,12 +250,68 @@ export const VulnerabilitiesPage: React.FC = () => {
                           href={`https://nvd.nist.gov/vuln/detail/${cve.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={e => e.stopPropagation()}
                           className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-accent transition-colors"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
                       </td>
                     </tr>
+                    {isOpen && decoded && (
+                      <tr className="border-b border-line bg-bg">
+                        <td colSpan={7} className="px-4 py-4">
+                          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5">
+                            <div>
+                              <span className="stat-label block mb-1.5">In plain English</span>
+                              <p className="text-sm text-ink mb-3">{decoded.summary}</p>
+                              {decoded.metrics.length > 0 && (
+                                <div className="gridlines grid-cols-2 text-xs">
+                                  {decoded.metrics.map(m => (
+                                    <div key={m.key} className="px-3 py-2">
+                                      <div className="stat-label !text-[9.5px]">{m.name} <span className="text-dim">· {m.key}:{m.value}</span></div>
+                                      <div className={`mt-0.5 ${RISK_TEXT[m.risk]}`}>{m.meaning}</div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                              <p className="font-mono text-[10px] text-dim mt-2 break-all">
+                                {decoded.version ? `CVSS v${decoded.version} · ` : ''}{cve.cvssVector || 'no vector'}
+                              </p>
+                            </div>
+                            <div className="min-w-0">
+                              <span className="stat-label block mb-1.5">Description</span>
+                              <p className="text-xs text-muted leading-relaxed mb-3">{cve.description}</p>
+                              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10.5px] text-dim mb-3">
+                                {cve.cwe && (
+                                  <a href={`https://cwe.mitre.org/data/definitions/${cve.cwe.replace(/^CWE-/, '')}.html`} target="_blank" rel="noopener noreferrer" className="hover:text-accent">
+                                    {cve.cwe}
+                                  </a>
+                                )}
+                                {cve.sourceIdentifier && <span>source: {cve.sourceIdentifier}</span>}
+                                <span>published {formatDate(cve.published)}</span>
+                              </div>
+                              {kevEntry && (
+                                <div className="p-2.5 bg-surface border border-line border-l-2 border-l-crit rounded-sm mb-3 text-xs">
+                                  <span className="stat-label !text-[9.5px] text-crit">Actively exploited · CISA KEV</span>
+                                  <p className="text-muted mt-0.5">{kevEntry.requiredAction} <span className="text-dim">Due {formatDate(kevEntry.dueDate)}.</span></p>
+                                </div>
+                              )}
+                              {cve.references.length > 0 && (
+                                <ul className="space-y-0.5">
+                                  {cve.references.slice(0, 5).map(r => (
+                                    <li key={r} className="truncate">
+                                      <a href={r} target="_blank" rel="noopener noreferrer" className="font-mono text-[10.5px] text-accent/80 hover:text-accent">{r}</a>
+                                    </li>
+                                  ))}
+                                  {cve.references.length > 5 && <li className="font-mono text-[10px] text-dim">+{cve.references.length - 5} more on NVD</li>}
+                                </ul>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   );
                 })
               )}
