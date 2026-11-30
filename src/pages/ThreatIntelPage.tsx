@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useThreat } from '../context/ThreatContext';
 import type { IocType } from '../types';
 import { formatRelativeTime } from '../utils/helpers';
+import { defang } from '../utils/ioc';
 import {
   Radar,
   Radio,
@@ -13,9 +14,20 @@ import {
   Globe,
   Activity,
   ExternalLink,
+  ClipboardList,
 } from 'lucide-react';
 
 type IocTab = 'c2' | 'attackers' | 'phishing';
+
+const DEFANG_KEY = 'thor_defang_v1';
+
+function loadDefang(): boolean {
+  try {
+    return localStorage.getItem(DEFANG_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
 
 const INFOCON_URL = 'https://isc.sans.edu/api/infocon?json';
 
@@ -66,6 +78,18 @@ export const ThreatIntelPage: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [infocon, setInfocon] = useState<InfoconResponse | null>(null);
   const [highlightedIocId, setHighlightedIocId] = useState<string | null>(null);
+  // Defang by default: indicators pasted into tickets/chat shouldn't be live links
+  const [defangOn, setDefangOn] = useState<boolean>(loadDefang);
+  const [bulkCopied, setBulkCopied] = useState(false);
+
+  const toggleDefang = () => {
+    setDefangOn(prev => {
+      const next = !prev;
+      try { localStorage.setItem(DEFANG_KEY, next ? '1' : '0'); } catch { /* storage unavailable */ }
+      return next;
+    });
+  };
+  const shown = (value: string) => (defangOn ? defang(value) : value);
 
   // Prefill from a search-bar IOC selection (navigated with state: { focusIoc }).
   // Applied during render when the nav state changes, instead of via setState
@@ -122,6 +146,16 @@ export const ThreatIntelPage: React.FC = () => {
       await navigator.clipboard.writeText(text);
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+
+  const copyAll = async () => {
+    try {
+      await navigator.clipboard.writeText(filtered.map(i => shown(i.value)).join('\n'));
+      setBulkCopied(true);
+      setTimeout(() => setBulkCopied(false), 2000);
     } catch {
       /* clipboard unavailable */
     }
@@ -193,15 +227,36 @@ export const ThreatIntelPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Search */}
-      <div className="relative max-w-md">
-        <input
-          type="text"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          placeholder="Filter IOCs..."
-          className="w-full pl-3 pr-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent/50"
-        />
+      {/* Search + copy controls */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative flex-1 max-w-md">
+          <input
+            type="text"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Filter IOCs..."
+            className="input-field w-full"
+          />
+        </div>
+        <button
+          onClick={toggleDefang}
+          aria-pressed={defangOn}
+          className={`font-mono text-[11px] uppercase tracking-wide px-2.5 py-1.5 rounded border transition-colors ${
+            defangOn ? 'border-accent-soft text-accent bg-accent-soft/30' : 'border-line text-muted hover:text-ink'
+          }`}
+          title="Defang indicators (hxxp, [.]) for safe sharing"
+        >
+          Defang {defangOn ? 'on' : 'off'}
+        </button>
+        <button
+          onClick={() => void copyAll()}
+          disabled={filtered.length === 0}
+          className="btn-secondary flex items-center gap-1.5 !py-1.5 disabled:opacity-40"
+          title="Copy every indicator in the current view, one per line"
+        >
+          {bulkCopied ? <Check className="w-3.5 h-3.5 text-ok" /> : <ClipboardList className="w-3.5 h-3.5" />}
+          {bulkCopied ? 'Copied' : `Copy all (${filtered.length})`}
+        </button>
       </div>
 
       {/* IOC list */}
@@ -238,9 +293,9 @@ export const ThreatIntelPage: React.FC = () => {
                   >
                     <td className="px-4 py-3">
                       {ioc.type === 'phishing-url' ? (
-                        <span className="font-mono text-pink-400 text-xs">{ioc.value}</span>
+                        <span className="font-mono text-pink-400 text-xs break-all">{shown(ioc.value)}</span>
                       ) : (
-                        <span className="font-mono text-white">{ioc.value}</span>
+                        <span className="font-mono text-white">{shown(ioc.value)}</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-gray-300">
@@ -270,9 +325,9 @@ export const ThreatIntelPage: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
-                        onClick={() => void copyToClipboard(ioc.id, ioc.value)}
+                        onClick={() => void copyToClipboard(ioc.id, shown(ioc.value))}
                         className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-accent transition-colors"
-                        title="Copy as IOC"
+                        title={defangOn ? 'Copy (defanged)' : 'Copy as IOC'}
                       >
                         {copiedId === ioc.id ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
