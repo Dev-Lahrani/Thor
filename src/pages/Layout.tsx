@@ -1,6 +1,8 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
-import { Header, Footer, NotificationToast, SettingsModal, ExportModal, ThreatTrends, Globe3D, LoadingScreen } from '../components';
+import React, { useState } from 'react';
+import { Outlet, useNavigate } from 'react-router-dom';
+import { Header, Footer, NotificationToast, SettingsModal, ExportModal, ThreatTrends, Globe3D, LoadingScreen, ShortcutsHelp } from '../components';
+import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
+import type { ShortcutAction } from '../utils/shortcuts';
 import { useThreat } from '../context/ThreatContext';
 
 export const Layout: React.FC = () => {
@@ -34,6 +36,42 @@ export const Layout: React.FC = () => {
     setShowTrends,
     setShowGlobe,
   } = useThreat();
+
+  const navigate = useNavigate();
+  const [showHelp, setShowHelp] = useState(false);
+
+  useKeyboardShortcuts((action: ShortcutAction) => {
+    switch (action.type) {
+      case 'navigate':
+        navigate(action.to);
+        break;
+      case 'refresh':
+        void refresh();
+        break;
+      case 'focus-search':
+        document.querySelector<HTMLInputElement>('[data-hotkey-search]')?.focus();
+        break;
+      case 'export':
+        setIsExportOpen(true);
+        break;
+      case 'settings':
+        setIsSettingsOpen(true);
+        break;
+      case 'help':
+        setShowHelp(h => !h);
+        break;
+      case 'close':
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        // Close the top-most overlay first; with none open, clear the selection
+        if (showHelp) setShowHelp(false);
+        else if (isExportOpen) setIsExportOpen(false);
+        else if (isSettingsOpen) setIsSettingsOpen(false);
+        else if (showGlobe) setShowGlobe(false);
+        else if (showTrends) setShowTrends(false);
+        else selectEvent(null);
+        break;
+    }
+  });
 
   if (loading && events.length === 0) {
     return <LoadingScreen message="Connecting to global threat feeds..." />;
@@ -83,6 +121,8 @@ export const Layout: React.FC = () => {
         breaches={breaches}
         selectedEvent={selectedEvent}
       />
+
+      <ShortcutsHelp isOpen={showHelp} onClose={() => setShowHelp(false)} />
 
       <ThreatTrends
         events={filteredEvents}

@@ -232,6 +232,7 @@ export const ThreatIntelPage: React.FC = () => {
         <div className="relative flex-1 max-w-md">
           <input
             type="text"
+          data-hotkey-search
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Filter IOCs..."

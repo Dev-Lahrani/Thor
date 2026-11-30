@@ -37,6 +37,9 @@ export const Footer: React.FC = () => {
       </div>
 
       <div className="flex items-center gap-4">
+        <span className="hidden md:flex items-center gap-1.5 font-mono text-[10px] text-dim uppercase tracking-wide">
+          <kbd>?</kbd> shortcuts
+        </span>
         <a
           href="https://github.com/Dev-Lahrani/Thor"
           target="_blank"
