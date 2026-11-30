@@ -75,7 +75,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     onClick={() => onUpdateSettings({ notificationsEnabled: !settings.notificationsEnabled })}
                     className={`w-12 h-6 rounded-full transition-all duration-300 relative ${
-                      settings.notificationsEnabled ? 'bg-r' : 'bg-gray-700'
+                      settings.notificationsEnabled ? 'bg-accent' : 'bg-gray-700'
                     }`}
                   >
                     <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform shadow-md ${
@@ -92,7 +92,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     onClick={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
                     className={`w-12 h-6 rounded-full transition-all duration-300 relative ${
-                      settings.soundEnabled ? 'bg-r' : 'bg-gray-700'
+                      settings.soundEnabled ? 'bg-accent' : 'bg-gray-700'
                     }`}
                   >
                     <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform shadow-md ${
@@ -133,7 +133,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     onClick={() => onUpdateSettings({ autoRefresh: !settings.autoRefresh })}
                     className={`w-12 h-6 rounded-full transition-all duration-300 relative ${
-                      settings.autoRefresh ? 'bg-r' : 'bg-gray-700'
+                      settings.autoRefresh ? 'bg-accent' : 'bg-gray-700'
                     }`}
                   >
                     <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform shadow-md ${
@@ -166,7 +166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="p-5 border-t border-white/[0.06] flex justify-end">
             <button
               onClick={onClose}
-              className="px-5 py-2.5 bg-r text-accent rounded-xl border border-accent/30 hover:border-accent/50 transition-all duration-300 text-sm font-medium shadow-lg"
+              className="px-5 py-2.5 bg-accent-soft/40 text-accent rounded border border-accent/40 hover:border-accent/50 transition-all duration-300 text-sm font-medium shadow-lg"
             >
               Done
             </button>

@@ -124,7 +124,7 @@ const ThreatTrendsContent: React.FC<ThreatTrendsProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-white/[0.06] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-br flex items-center justify-center border border-low/20">
+            <div className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center border border-low/20">
               <BarChart3 className="w-4 h-4 text-low" />
             </div>
             <h2 className="text-lg font-bold text-white">Threat Trends & Analytics</h2>

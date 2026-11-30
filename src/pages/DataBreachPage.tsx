@@ -37,7 +37,7 @@ export const DataBreachPage: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-br flex items-center justify-center border border-low/20">
+            <div className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center border border-low/20">
               <Database className="w-4 h-4 text-low" />
             </div>
             Data Breaches

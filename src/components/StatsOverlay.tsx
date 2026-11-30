@@ -63,7 +63,7 @@ export const StatsOverlay: React.FC<StatsOverlayProps> = ({
             </div>
           </div>
 
-          <div className="h-px bg-r" />
+          <div className="h-px bg-line" />
 
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-400 flex items-center gap-2">

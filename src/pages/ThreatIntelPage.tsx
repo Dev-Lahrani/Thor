@@ -139,7 +139,7 @@ export const ThreatIntelPage: React.FC = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-br flex items-center justify-center border border-high/20">
+            <div className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center border border-high/20">
               <Radar className="w-4 h-4 text-high" />
             </div>
             Threat Intelligence

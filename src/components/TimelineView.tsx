@@ -121,7 +121,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         ) : (
           <div className="relative">
             {/* Timeline line */}
-            <div className="absolute left-3 top-0 bottom-0 w-px bg-b" />
+            <div className="absolute left-3 top-0 bottom-0 w-px bg-line" />
 
             {Object.entries(groupedEvents).map(([timeKey, eventsInGroup]) => (
               <div key={timeKey} className="relative mb-4">

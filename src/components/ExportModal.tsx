@@ -105,7 +105,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
             <h2 className="text-lg font-bold text-white flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-br flex items-center justify-center border border-accent/20">
+              <div className="w-8 h-8 rounded-lg bg-surface flex items-center justify-center border border-accent/20">
                 <Download className="w-4 h-4 text-accent" />
               </div>
               Export Threat Data
@@ -187,7 +187,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   </div>
                   <button
                     onClick={() => copyToClipboard(shareLink)}
-                    className="px-4 py-2.5 bg-r text-accent rounded-xl border border-accent/30 hover:border-accent/50 transition-all duration-300"
+                    className="px-4 py-2.5 bg-accent-soft/40 text-accent rounded border border-accent/40 hover:border-accent/50 transition-all duration-300"
                   >
                     {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
                   </button>
