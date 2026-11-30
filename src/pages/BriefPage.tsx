@@ -7,6 +7,7 @@ import { formatRelativeTime } from '../utils/helpers';
 import { buildSitrep } from '../utils/sitrep';
 import { matchStack, parseStack } from '../utils/stack';
 import { useStackText } from '../hooks/useStack';
+import { KevPulse } from '../components/KevPulse';
 
 const LEVEL_STYLE: Record<PressureLevel, { text: string; bg: string; label: string; color: string }> = {
   low: { text: 'text-low', bg: 'bg-low', label: 'Low', color: 'var(--color-low)' },
@@ -146,6 +147,8 @@ export const BriefPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      <KevPulse kevAll={kevAll} now={lastUpdated ?? undefined} />
 
       {/* Since your last visit */}
       <section>
