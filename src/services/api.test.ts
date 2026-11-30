@@ -170,3 +170,17 @@ describe('cisaExploitPoc', () => {
     expect(normalizeNvdCveForTest(item)!.cisaExploitPoc).toBe(true);
   });
 });
+
+describe('feed timeouts', () => {
+  beforeEach(() => {
+    clearFeedCache();
+  });
+
+  it('passes an abort signal so a stalled feed cannot hang forever', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
+    vi.stubGlobal('fetch', fetchMock);
+    await fetchBreaches();
+    const init = fetchMock.mock.calls[0][1] as RequestInit | undefined;
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+});

@@ -33,6 +33,22 @@ const DSHIELD_SOURCES = 'https://isc.sans.edu/api/topips/records/200?json';
 const GEO_API = 'https://ipwho.is';
 const CORS_RELAY = 'https://r.jina.ai/';
 
+// Per-request timeouts: without these a single stalled feed or relay kept
+// Promise.all pending forever and the dashboard never left the loading screen.
+const FEED_TIMEOUT_MS = 20_000;
+const GEO_TIMEOUT_MS = 6_000;
+// Total wall-clock budget for geolocating uncached IPs per refresh. Anything
+// not reached is simply looked up on the next refresh (it isn't negative-cached).
+const GEO_BUDGET_MS = 15_000;
+
+function timedFetch(url: string, ms: number = FEED_TIMEOUT_MS): Promise<Response> {
+  const signal =
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(ms)
+      : undefined;
+  return fetch(url, signal ? { signal } : undefined);
+}
+
 const GEO_CACHE_KEY = 'thor_geo_cache_v1';
 const GEO_CACHE_TTL = 7 * 24 * 60 * 60 * 1000; // 1 week
 const GEO_CACHE_MAX_ENTRIES = 5000; // cap so the cache can't grow unbounded
@@ -110,7 +126,7 @@ async function relayFetch<T>(
   // 0) Same-origin proxy (dev server / preview) — no third party involved
   if (localProxyPath) {
     try {
-      const res = await fetch(localProxyPath);
+      const res = await timedFetch(localProxyPath);
       const ct = res.headers?.get?.('content-type') ?? '';
       if (res.ok && ct.includes('json')) {
         const parsed = validate(await res.json());
@@ -123,7 +139,7 @@ async function relayFetch<T>(
 
   // Try relay first (feed lacks CORS headers)
   try {
-    const res = await fetch(CORS_RELAY + url);
+    const res = await timedFetch(CORS_RELAY + url);
     if (res.ok) {
       const text = await res.text();
       // Relay prefixes content with "Title:/URL Source:/Published Time:" metadata lines.
@@ -150,7 +166,7 @@ async function relayFetch<T>(
 
   // Direct fetch (works if CORS policy changes or an extension adds headers)
   try {
-    const res = await fetch(url);
+    const res = await timedFetch(url);
     if (res.ok) {
       const parsed = validate(await res.json());
       if (parsed) return parsed;
@@ -198,7 +214,7 @@ export async function fetchRecentCves(days = 3, maxResults = 150): Promise<CveRe
     const items: NvdCveItem[] = [];
     let startIndex = 0;
     for (let page = 0; page < NVD_MAX_PAGES; page++) {
-      const res = await fetch(`${base}&startIndex=${startIndex}`);
+      const res = await timedFetch(`${base}&startIndex=${startIndex}`);
       if (!res.ok) {
         if (page > 0) break; // keep what we already have
         throw new Error(`NVD HTTP ${res.status}`);
@@ -389,7 +405,7 @@ function isDshieldSourceArray(raw: unknown): raw is DshieldSource[] {
 
 export async function fetchAttackerIps(): Promise<IocIndicator[]> {
   return cached('dshield', 60 * 60 * 1000, async () => {
-    const res = await fetch(DSHIELD_SOURCES);
+    const res = await timedFetch(DSHIELD_SOURCES);
     if (!res.ok) throw new Error(`DShield HTTP ${res.status}`);
     const raw: unknown = await res.json();
     // Guard against unexpected response shapes — a blind cast would produce
@@ -417,7 +433,7 @@ export async function fetchAttackerIps(): Promise<IocIndicator[]> {
 
 export async function fetchPhishingUrls(limit = 40): Promise<IocIndicator[]> {
   return cached(`openphish-${limit}`, 30 * 60 * 1000, async () => {
-    const res = await fetch(OPENPHISH_FEED);
+    const res = await timedFetch(OPENPHISH_FEED);
     if (!res.ok) throw new Error(`OpenPhish HTTP ${res.status}`);
     const text = await res.text();
     return text
@@ -443,7 +459,7 @@ export async function fetchPhishingUrls(limit = 40): Promise<IocIndicator[]> {
 export async function fetchBreaches(): Promise<BreachRecord[]> {
   return cached('hibp', 6 * 60 * 60 * 1000, async () => {
     {
-      const res = await fetch(HIBP_API);
+      const res = await timedFetch(HIBP_API);
       if (!res.ok) throw new Error(`HIBP HTTP ${res.status}`);
       const json: unknown = await res.json();
       if (!Array.isArray(json)) throw new Error('HIBP: unexpected response shape');
@@ -545,11 +561,13 @@ export async function geolocateIps(ips: string[]): Promise<Record<string, GeoEnt
 
   // ipwho.is free tier — small batches to stay rate-limit friendly
   const BATCH = 10;
+  const started = Date.now();
   for (let i = 0; i < toFetch.length; i += BATCH) {
+    if (Date.now() - started > GEO_BUDGET_MS) break; // remaining IPs: next refresh
     const batch = toFetch.slice(i, i + BATCH);
     const settled = await Promise.allSettled(
       batch.map(async ip => {
-        const res = await fetch(`${GEO_API}/${encodeURIComponent(ip)}`);
+        const res = await timedFetch(`${GEO_API}/${encodeURIComponent(ip)}`, GEO_TIMEOUT_MS);
         if (!res.ok) throw new Error(`geo failed for ${ip}`);
         const data = await res.json();
         // 0 is a valid coordinate — only reject missing/non-numeric values
