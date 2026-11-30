@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.0] - 2026-12-01
+
+### Added
+- **Priority** (`/priority`, key `8`) — an SSVC patch queue modelled on the CISA
+  tree. Recent KEV + fresh NVD CVEs get **Act / Attend / Track\* / Track** from
+  exploitation (KEV, EPSS ≥ 10%), automatability and technical impact (CVSS
+  v2/v3/v4 vector, or inferred from the description and flagged) and mission
+  impact (your declared stack). Each row expands into the full decision path.
+- **FIRST EPSS** enrichment — batched, cached 6 h, best-effort.
+- **Deadlines → calendar** — RFC 5545 `.ics` export of KEV due dates with a
+  day-before reminder, from Priority (Act/Attend) and Stack Watch.
+- **Command palette** (`Ctrl/⌘+K`) — fuzzy search over pages, actions, all CVEs,
+  the full KEV catalog and live IOCs.
+- **KEV pulse** on Brief — 365-day calendar heatmap of KEV additions with rhythm
+  stats.
+- **Sigma rules** export for C2 IPs, attacker IPs and phishing hosts.
+- SITREP gains an SSVC summary line and an "SSVC: Act" table; Priority tab shows
+  an Act count badge.
+
+### Fixed
+- Notification bell/toasts no longer cover page header chips (moved
+  bottom-right, click-through outside the toasts).
+- CVEs without CPE data show the reporting CNA instead of a bare dash.
+- Mobile: the header stats strip ignored `hidden` (an unlayered `.gridlines`
+  rule won), squeezing out the brand and tabs; the footer no longer wraps to
+  four lines on phones.
+
 ## [3.2.0] - 2026-12-01
 
 ### Added

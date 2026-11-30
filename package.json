@@ -1,7 +1,7 @@
 {
   "name": "thor",
   "private": true,
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Live, key-free cyber threat intelligence dashboard — KEV/CVE exploits, botnet C2, phishing, and breaches on a real-time map. No API keys, no backend, no telemetry.",
   "license": "MIT",
   "author": "Dev Lahrani (https://github.com/Dev-Lahrani)",

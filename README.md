@@ -11,7 +11,7 @@ style interface. No API keys. No accounts. No telemetry.
 [![CI](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Tests](https://img.shields.io/badge/tests-107%20passing-success)](#-development)
+[![Tests](https://img.shields.io/badge/tests-134%20passing-success)](#-development)
 [![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
@@ -36,6 +36,12 @@ into a single live dashboard you can run in 30 seconds:
 
 ### What other free dashboards don't do
 
+- **Decisions, not scores.** Every exploited or new CVE gets an
+  [SSVC](https://www.cisa.gov/stakeholder-specific-vulnerability-categorization-ssvc)
+  decision — **Act / Attend / Track\* / Track** — from exploitation (KEV, FIRST
+  EPSS), automatability, technical impact and *whether it's in your stack*,
+  with the whole decision path drawn out so you can defend it.
+
 - **It's about *you*, not just the internet.** Declare your stack once and Thor
   tells you which of your products are being exploited right now, how late
   you are on CISA's deadlines, and pings you when a new one lands.
@@ -52,9 +58,17 @@ into a single live dashboard you can run in 30 seconds:
 
 ## 🖼️ Screenshots
 
-| Brief — pressure index, what changed, SITREP |
+| Priority — SSVC decisions with the decision path |
+|---|
+| ![Priority page](docs/screenshots/priority.png) |
+
+| Brief — pressure index, KEV pulse, what changed, SITREP |
 |---|
 | ![Brief page](docs/screenshots/brief.png) |
+
+| Command palette (Ctrl/⌘+K) |
+|---|
+| ![Command palette](docs/screenshots/palette.png) |
 
 | Stack Watch | Triage |
 |---|---|
@@ -70,6 +84,22 @@ into a single live dashboard you can run in 30 seconds:
 
 ## ✨ Features
 
+### 🎯 Priority (`/priority`)
+- **SSVC patch queue** — recent KEV entries and fresh NVD CVEs merged and ranked
+  **Act → Attend → Track\* → Track** (then overdue, EPSS, CVSS), modelled on the
+  CISA SSVC tree:
+  - *Exploitation* — `active` if in CISA KEV, `PoC` if FIRST EPSS ≥ 10%
+  - *Automatable* — `AV:N/AC:L/PR:N/UI:N` from the CVSS v2/v3/v4 vector
+  - *Technical impact* — `total` when confidentiality and integrity are High
+  - *Mission* — `high` when it matches your Stack Watch list
+- **Decision path** — expand any row to see all four questions, every possible
+  answer, the one chosen and the evidence behind it; answers inferred from the
+  description (no vector yet) are flagged
+- **EPSS** — FIRST exploit-probability for every row, with percentile
+- **Deadlines → calendar** — upcoming Act/Attend KEV due dates as an `.ics` file
+  with a reminder the day before; CSV export of the queue
+- "Act" count badge on the tab, visible from every page
+
 ### 🧭 Brief (`/brief`)
 - **Threat Pressure Index** — 0–100 from five saturating factors (new KEV in 7d,
   ransomware-linked KEV in 30d, CVSS 9+ CVEs, remote/no-auth/no-click CVEs,
@@ -77,7 +107,11 @@ into a single live dashboard you can run in 30 seconds:
 - **Since your last visit** — new KEV entries, new CVEs, new and offline C2,
   and the pressure delta (a "visit" starts after 30 minutes away)
 - **SITREP** — one-click Markdown situation report: bottom line, your stack,
-  KEV added this week, deadlines in the next 7 days, critical CVEs, C2 by family
+  KEV added this week, deadlines in the next 7 days, critical CVEs, C2 by family,
+  and an **SSVC: Act** table
+- **KEV pulse** — a year of CISA KEV additions as a calendar heatmap
+  (ransomware-linked days outlined), click a day to list it; busiest day,
+  longest quiet run and the weekday profile alongside
 
 ### 🧱 Stack Watch (`/stack`)
 - List what you run (`fortinet fortios`, `citrix`, `microsoft exchange`…) or use
@@ -138,11 +172,15 @@ into a single live dashboard you can run in 30 seconds:
 - Toast notifications for new high-severity signals (configurable threshold)
 - Optional audio alerts for critical events
 - Export to JSON/CSV, KEV catalog, IOC list, or a firewall-ready **IP blocklist**
-- **Detection formats** — Suricata `alert` rules for C2/attacker IPs and a
-  **STIX 2.1** indicator bundle for TIPs/MISP
+- **Detection formats** — Suricata `alert` rules for C2/attacker IPs, **Sigma**
+  rules (C2 connections, attacker traffic, phishing hosts — convert with
+  `sigma-cli` to Splunk/Elastic/Sentinel) and a **STIX 2.1** indicator bundle
+  for TIPs/MISP
 
 ### ⌨️ Analyst ergonomics
-- Keyboard shortcuts — `1`–`4` pages, `/` search, `r` refresh, `e` export,
+- **Command palette** — `Ctrl/⌘+K` searches pages, actions, every CVE in the NVD
+  window and the full KEV catalog, and every live IOC; Enter jumps straight to it
+- Keyboard shortcuts — `1`–`8` pages, `/` search, `r` refresh, `e` export,
   `,` settings, `?` cheat sheet, `Esc` close
 - Feed health in the footer — a status dot per source and a `Feeds N/6` summary
 - Stalled feeds time out (20s) instead of blocking the dashboard
@@ -179,7 +217,8 @@ npm run preview
 | `/breaches` | **Breaches** — HIBP breach catalog |
 | `/triage` | **Triage** — paste text, extract + match indicators |
 | `/stack` | **Stack** — your products vs. KEV/NVD, with alerts |
-| `/brief` | **Brief** — pressure index, since-last-visit, SITREP |
+| `/brief` | **Brief** — pressure index, KEV pulse, since-last-visit, SITREP |
+| `/priority` | **Priority** — SSVC decisions, EPSS, deadlines calendar |
 
 ### Toolbar controls
 
@@ -189,7 +228,7 @@ npm run preview
 | 🌍 | Open 3D globe view |
 | 📈 | Open threat trends dashboard |
 | 📊 | Toggle stats overlay |
-| 📤 | Export data (JSON / CSV / blocklist / Suricata / STIX 2.1) |
+| 📤 | Export data (JSON / CSV / blocklist / Suricata / Sigma / STIX 2.1) |
 | ⚙️ | Settings (notifications, refresh interval) |
 
 ### Keyboard shortcuts
@@ -197,7 +236,8 @@ npm run preview
 | Key | Action |
 |-----|--------|
 | `1` `2` `3` `4` | Map / Vulns / Intel / Breaches |
-| `5` `6` `7` | Triage / Stack / Brief |
+| `5` `6` `7` `8` | Triage / Stack / Brief / Priority |
+| `Ctrl/⌘` `K` | Command palette — search everything |
 | `/` | Focus the page's search or filter box |
 | `r` | Refresh all feeds |
 | `e` | Export dialog |
@@ -205,7 +245,7 @@ npm run preview
 | `?` | Show the shortcut sheet |
 | `Esc` | Close the top dialog, or clear the selected signal |
 
-Shortcuts are ignored while typing and when Ctrl/Cmd/Alt is held.
+Shortcuts are ignored while typing and when Ctrl/Cmd/Alt is held (except `Ctrl/⌘+K`).
 
 ### Searching
 
@@ -225,6 +265,7 @@ Thor runs entirely client-side on **free, no-API-key-required** feeds:
 | [DShield/ISC](https://isc.sans.edu/) | Attack sources + threat level | 60 min |
 | [OpenPhish](https://openphish.com/) | Phishing URLs | 30 min |
 | [HaveIBeenPwned](https://haveibeenpwned.com/) | Public breach catalog | 6 h |
+| [FIRST EPSS](https://www.first.org/epss/) | Exploit probability per CVE | 6 h |
 | [ipwho.is](https://ipwho.is/) | IOC geolocation | 7-day localStorage |
 
 Feeds without CORS headers (CISA KEV, Feodo) are fetched through a public read
@@ -243,12 +284,13 @@ src/
 ├── context/
 │   └── ThreatContext.tsx   # Shared state: feeds, filters, notifications
 ├── hooks/             # keyboard shortcuts, stack store, stack alerts
-├── pages/             # Map, Vulns, Intel, Breaches, Triage, Stack, Brief
+├── pages/             # Map, Vulns, Intel, Breaches, Triage, Stack, Brief, Priority
 ├── services/
-│   └── api.ts         # Feed layer: NVD, KEV, Feodo, DShield, OpenPhish, HIBP
+│   └── api.ts         # Feed layer: NVD, KEV, EPSS, Feodo, DShield, OpenPhish, HIBP
 ├── types/             # TypeScript types
 ├── utils/             # pure, unit-tested logic: triage, stack, pressure,
-│                      #   sitrep, snapshot, cvss, kev, ioc, csv, shortcuts
+│                      #   ssvc, sitrep, snapshot, pulse, palette, ics,
+│                      #   cvss, kev, ioc, csv, shortcuts
 └── main.tsx           # Routes + provider
 ```
 
