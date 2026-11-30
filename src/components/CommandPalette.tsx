@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, CornerDownLeft, Bug, Radar, LayoutGrid, Zap } from 'lucide-react';
+import { Search, CornerDownLeft, Bug, Radar, LayoutGrid, Zap, type LucideIcon } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { searchPalette, type PaletteEntry } from '../utils/palette';
 import { defang } from '../utils/ioc';
@@ -27,7 +27,7 @@ const PAGES: Array<{ to: string; label: string; hint: string; keywords: string }
   { to: '/priority', label: 'Priority', hint: 'SSVC patch queue', keywords: 'ssvc epss patch queue act attend 8' },
 ];
 
-const GROUP_ICON: Record<PaletteEntry['group'], React.ElementType> = {
+const GROUP_ICON: Record<PaletteEntry['group'], LucideIcon> = {
   Pages: LayoutGrid,
   Actions: Zap,
   Vulnerabilities: Bug,
