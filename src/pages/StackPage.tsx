@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck, BellRing, BellOff } from 'lucide-react';
+import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck, BellRing, BellOff, CalendarPlus } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
 import { matchStack, parseStack, STACK_ALERTS_KEY, type StackMatch } from '../utils/stack';
 import { desktopAlertsEnabled } from '../hooks/useStackAlerts';
 import { kevDueStatus } from '../utils/kev';
 import { formatRelativeTime } from '../utils/helpers';
+import { buildIcs, downloadIcs } from '../utils/ics';
 
 const PRESETS: Array<{ label: string; lines: string[] }> = [
   { label: 'Edge / VPN', lines: ['fortinet fortios', 'ivanti connect secure', 'citrix netscaler', 'palo alto networks pan-os', 'cisco adaptive security appliance', 'sonicwall'] },
@@ -46,6 +47,16 @@ export const StackPage: React.FC = () => {
   const actNow = matches.filter(m => m.urgency === 3).length;
   const exposed = matches.filter(m => m.urgency >= 2).length;
   const recentKev = new Set(matches.flatMap(m => m.kevRecent.map(k => k.cveID))).size;
+
+  // Open (not yet overdue) recent KEV deadlines across the stack, for the calendar
+  const upcoming = useMemo(() => {
+    const now = new Date();
+    return matches.flatMap(m =>
+      m.kevRecent
+        .filter(k => kevDueStatus(k.dueDate, now).state !== 'overdue')
+        .map(k => ({ kev: k, note: `In your stack: ${m.item.raw}` })),
+    );
+  }, [matches]);
 
   const addPreset = (lines: string[]) => {
     const existing = new Set(items.map(i => i.raw.toLowerCase()));
@@ -107,6 +118,24 @@ export const StackPage: React.FC = () => {
               }`}
             >
               Desktop {desktop ? 'on' : 'off'}
+            </button>
+          </div>
+          <div className="panel px-4 py-3 flex items-center gap-3">
+            <CalendarPlus className={`w-4 h-4 shrink-0 ${upcoming.length ? 'text-accent' : 'text-dim'}`} />
+            <div className="flex-1 min-w-0">
+              <div className="text-xs text-ink">Deadlines to calendar</div>
+              <div className="text-[11px] text-dim">
+                {upcoming.length
+                  ? `${upcoming.length} upcoming BOD 22-01 due date${upcoming.length === 1 ? '' : 's'} as an .ics file, with a reminder the day before`
+                  : 'No upcoming KEV due dates for your stack'}
+              </div>
+            </div>
+            <button
+              onClick={() => downloadIcs(buildIcs(upcoming), 'thor-stack-deadlines.ics')}
+              disabled={upcoming.length === 0}
+              className="font-mono text-[10.5px] uppercase tracking-wide px-2.5 py-1 rounded border border-line text-muted hover:text-ink shrink-0 disabled:opacity-40"
+            >
+              .ics
             </button>
           </div>
           <div>
