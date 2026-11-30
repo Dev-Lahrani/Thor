@@ -17,7 +17,7 @@ const kev = (p: Partial<KevEntry>): KevEntry => ({
 
 describe('icsEscape / icsFold', () => {
   it('escapes TEXT specials', () => {
-    expect(icsEscape('a,b;c\\d\ne')).toBe('a\\,b\;c\\\\d\\ne');
+    expect(icsEscape('a,b;c\\d\ne')).toBe('a\\,b\\;c\\\\d\\ne');
   });
   it('folds long lines at 75 octets without splitting characters', () => {
     const folded = icsFold('SUMMARY:' + 'é'.repeat(60));
@@ -40,7 +40,7 @@ describe('buildIcs', () => {
     expect(unfolded).toContain('DTSTAMP:20260615T080910Z');
     expect(unfolded).toContain('UID:cve-2026-0001-kev-due@thor');
     expect(unfolded).toContain('SUMMARY:Patch due: CVE-2026-0001 Citrix NetScaler ADC [ransomware]');
-    expect(unfolded).toContain('Buffer Overflow\; RCE\\, unauth\\nSSVC: Act');
+    expect(unfolded).toContain('Buffer Overflow\\; RCE\\, unauth\\nSSVC: Act');
     expect(unfolded).toContain('TRIGGER:-P1D');
   });
 

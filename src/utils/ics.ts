@@ -16,7 +16,7 @@ export interface IcsDeadline {
 
 /** Escape a TEXT value (RFC 5545 §3.3.11). */
 export function icsEscape(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 
 /** Fold a content line to ≤75 octets, continuation lines start with a space. */
