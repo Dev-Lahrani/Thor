@@ -5,7 +5,19 @@
 // browser in localStorage; only ids, never feed content.
 // ============================================================
 
-export const SNAPSHOT_KEY = 'thor_seen_v1';
+export const SNAPSHOT_KEY = 'thor_seen_v2';
+
+/**
+ * A new "visit" starts after this much inactivity. Reloading the page a minute
+ * later keeps comparing against the real previous visit instead of against a
+ * snapshot taken seconds ago.
+ */
+export const VISIT_GAP_MS = 30 * 60 * 1000;
+
+interface SnapshotStore {
+  current: Snapshot;
+  previous?: Snapshot;
+}
 
 export interface Snapshot {
   at: string; // ISO time of the visit
@@ -57,14 +69,37 @@ export function diffSnapshot(prev: Snapshot | null, current: Snapshot): Snapshot
   };
 }
 
-// The baseline is read once, at module load — i.e. before this session's first
+function parseStore(raw: string | null): SnapshotStore | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as { current?: unknown; previous?: unknown };
+    const current = parseSnapshot(JSON.stringify(o.current ?? null));
+    if (!current) return null;
+    const previous = o.previous ? parseSnapshot(JSON.stringify(o.previous)) ?? undefined : undefined;
+    return { current, previous };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pick the snapshot to compare against: the last stored one if it is from an
+ * earlier visit (older than VISIT_GAP_MS), otherwise the one before it.
+ */
+export function pickBaseline(store: SnapshotStore | null, now: number): Snapshot | null {
+  if (!store) return null;
+  if (now - Date.parse(store.current.at) >= VISIT_GAP_MS) return store.current;
+  return store.previous ?? null;
+}
+
+// The baseline is chosen once, at first use — before this session's first
 // refresh overwrites storage — so it stays fixed for the whole session.
 let baseline: Snapshot | null | undefined;
 
-export function sessionBaseline(): Snapshot | null {
+export function sessionBaseline(now: number = Date.now()): Snapshot | null {
   if (baseline === undefined) {
     try {
-      baseline = parseSnapshot(localStorage.getItem(SNAPSHOT_KEY));
+      baseline = pickBaseline(parseStore(localStorage.getItem(SNAPSHOT_KEY)), now);
     } catch {
       baseline = null;
     }
@@ -73,9 +108,10 @@ export function sessionBaseline(): Snapshot | null {
 }
 
 export function saveSnapshot(s: Snapshot): void {
-  sessionBaseline(); // make sure the old value is captured first
+  const prev = sessionBaseline(); // capture the old value first
+  const store: SnapshotStore = { current: s, previous: prev ?? undefined };
   try {
-    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(s));
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(store));
   } catch {
     /* storage unavailable */
   }

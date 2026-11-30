@@ -43,11 +43,39 @@ describe('session baseline', () => {
     _resetBaseline();
   });
 
-  it('keeps the previous visit as the baseline even after saving the current one', () => {
-    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap({ kev: ['OLD'] })));
-    saveSnapshot(snap({ kev: ['OLD', 'NEW'] }));
-    saveSnapshot(snap({ kev: ['OLD', 'NEW', 'NEWER'] }));
+  const store = (current: Snapshot, previous?: Snapshot) => JSON.stringify({ current, previous });
+  const NOW = Date.parse('2026-06-02T12:00:00Z');
+
+  it('is null on a first visit', () => {
+    expect(sessionBaseline(NOW)).toBeNull();
+  });
+
+  it('uses the last snapshot when it is from an earlier visit', () => {
+    localStorage.setItem(SNAPSHOT_KEY, store(snap({ at: '2026-06-02T10:00:00Z', kev: ['OLD'] })));
+    expect(sessionBaseline(NOW)?.kev).toEqual(['OLD']);
+  });
+
+  it('falls back to the previous visit when the last snapshot is only minutes old (a reload)', () => {
+    localStorage.setItem(
+      SNAPSHOT_KEY,
+      store(snap({ at: '2026-06-02T11:55:00Z', kev: ['RELOAD'] }), snap({ at: '2026-06-01T09:00:00Z', kev: ['VISIT'] })),
+    );
+    expect(sessionBaseline(NOW)?.kev).toEqual(['VISIT']);
+  });
+
+  it('keeps the baseline fixed for the session while saving the current visit', () => {
+    localStorage.setItem(SNAPSHOT_KEY, store(snap({ at: '2026-06-01T00:00:00Z', kev: ['OLD'] })));
+    sessionBaseline(NOW);
+    saveSnapshot(snap({ at: '2026-06-02T12:00:00Z', kev: ['OLD', 'NEW'] }));
+    saveSnapshot(snap({ at: '2026-06-02T12:05:00Z', kev: ['OLD', 'NEW', 'NEWER'] }));
     expect(sessionBaseline()?.kev).toEqual(['OLD']);
-    expect(parseSnapshot(localStorage.getItem(SNAPSHOT_KEY))?.kev).toEqual(['OLD', 'NEW', 'NEWER']);
+    const saved = JSON.parse(localStorage.getItem(SNAPSHOT_KEY)!);
+    expect(saved.current.kev).toEqual(['OLD', 'NEW', 'NEWER']);
+    expect(saved.previous.kev).toEqual(['OLD']);
+  });
+
+  it('ignores corrupt storage', () => {
+    localStorage.setItem(SNAPSHOT_KEY, '{"current": 5}');
+    expect(sessionBaseline(NOW)).toBeNull();
   });
 });
