@@ -2,7 +2,7 @@ import React from 'react';
 import { Download, Share2, X, FileJson, FileSpreadsheet, Link2, Copy, Check } from 'lucide-react';
 import type { ThreatEvent, CveRecord, KevEntry, IocIndicator, BreachRecord } from '../types';
 import { buildCsv } from '../utils/csv';
-import { buildSuricataRules, buildStixBundle } from '../utils/ioc';
+import { buildSuricataRules, buildStixBundle, buildSigmaRules } from '../utils/ioc';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -80,6 +80,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   const exportSuricata = () => {
     downloadBlob(new Blob([buildSuricataRules(iocs)], { type: 'text/plain' }), 'thor-suricata.rules');
+  };
+
+  const exportSigma = () => {
+    downloadBlob(new Blob([buildSigmaRules(iocs)], { type: 'application/yaml' }), 'thor.sigma.yml');
   };
 
   const exportStix = () => {
@@ -238,6 +242,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <button onClick={exportStix} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
                 <span className="block font-mono text-[11px] uppercase tracking-wide text-ink">STIX 2.1 bundle</span>
                 <span className="block text-[10.5px] text-dim mt-0.5">indicator objects for TIPs / MISP</span>
+              </button>
+              <button onClick={exportSigma} className="col-span-2 p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+                <span className="block font-mono text-[11px] uppercase tracking-wide text-ink">Sigma rules</span>
+                <span className="block text-[10.5px] text-dim mt-0.5">C2 connections, attacker traffic, phishing hosts — convert to Splunk / Elastic / Sentinel with sigma-cli</span>
               </button>
               </div>
             </div>

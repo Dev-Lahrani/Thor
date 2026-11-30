@@ -112,3 +112,115 @@ export function buildStixBundle(
   }
   return { type: 'bundle', id: `bundle--${uuid()}`, objects };
 }
+
+// ------------------------------------------------------------
+// Sigma rules
+// ------------------------------------------------------------
+
+/** YAML single-quoted scalar. */
+function yq(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
+interface SigmaSpec {
+  title: string;
+  description: string;
+  logsource: Record<string, string>;
+  field: string;
+  values: string[];
+  level: 'medium' | 'high' | 'critical';
+  tags: string[];
+  falsepositives: string[];
+}
+
+function sigmaDoc(spec: SigmaSpec, id: string, date: string): string {
+  return [
+    `title: ${yq(spec.title)}`,
+    `id: ${id}`,
+    'status: experimental',
+    `description: ${yq(spec.description)}`,
+    'author: Thor (generated)',
+    `date: ${date}`,
+    'tags:',
+    ...spec.tags.map(t => `    - ${t}`),
+    'logsource:',
+    ...Object.entries(spec.logsource).map(([k, v]) => `    ${k}: ${v}`),
+    'detection:',
+    '    selection:',
+    `        ${spec.field}:`,
+    ...spec.values.map(v => `            - ${yq(v)}`),
+    '    condition: selection',
+    'falsepositives:',
+    ...spec.falsepositives.map(f => `    - ${yq(f)}`),
+    `level: ${spec.level}`,
+  ].join('\n');
+}
+
+/**
+ * Sigma rules (multi-document YAML) from the live indicators:
+ *  - outbound connections to Feodo C2 IPs      (network_connection, high)
+ *  - inbound traffic from DShield attack IPs   (firewall, medium)
+ *  - proxy requests to OpenPhish hosts         (proxy, high)
+ * Convert with sigma-cli / pySigma to Splunk, Elastic, Sentinel, etc.
+ */
+export function buildSigmaRules(
+  iocs: IocIndicator[],
+  now: Date = new Date(),
+  uuid: () => string = () => crypto.randomUUID(),
+): string {
+  const date = now.toISOString().slice(0, 10).replace(/-/g, '/');
+  const uniq = (xs: string[]) => [...new Set(xs)].sort();
+  const c2 = uniq(iocs.filter(i => i.type === 'c2-ip' && isIpv4(i.value)).map(i => i.value));
+  const attackers = uniq(iocs.filter(i => i.type === 'attacker-ip' && isIpv4(i.value)).map(i => i.value));
+  const phishHosts = uniq(
+    iocs
+      .filter(i => i.type === 'phishing-url')
+      .map(i => {
+        try {
+          return new URL(i.value).hostname.toLowerCase();
+        } catch {
+          return '';
+        }
+      })
+      .filter(Boolean),
+  );
+  const families = uniq(iocs.filter(i => i.type === 'c2-ip').map(i => i.threat)).slice(0, 6).join(', ');
+
+  const specs: SigmaSpec[] = [];
+  if (c2.length)
+    specs.push({
+      title: 'Connection to Known Botnet C2 Server (Thor / Feodo Tracker)',
+      description: `Outbound connection to an IP listed by abuse.ch Feodo Tracker as active botnet C2${families ? ` (${families})` : ''}.`,
+      logsource: { category: 'network_connection', product: 'windows' },
+      field: 'DestinationIp',
+      values: c2,
+      level: 'high',
+      tags: ['attack.command-and-control', 'attack.t1071'],
+      falsepositives: ['Sinkholed or re-assigned IP addresses'],
+    });
+  if (attackers.length)
+    specs.push({
+      title: 'Traffic From Top Attacking IPs (Thor / DShield)',
+      description: 'Inbound traffic from IPs in the SANS DShield top attackers list.',
+      logsource: { category: 'firewall' },
+      field: 'src_ip',
+      values: attackers,
+      level: 'medium',
+      tags: ['attack.reconnaissance', 'attack.t1595'],
+      falsepositives: ['Internet-wide scanners and research projects'],
+    });
+  if (phishHosts.length)
+    specs.push({
+      title: 'Web Request to Known Phishing Host (Thor / OpenPhish)',
+      description: 'Proxy request to a host currently serving phishing pages per OpenPhish.',
+      logsource: { category: 'proxy' },
+      field: 'cs-host',
+      values: phishHosts,
+      level: 'high',
+      tags: ['attack.initial-access', 'attack.t1566.002'],
+      falsepositives: ['Shared hosting where the phishing page has been removed'],
+    });
+
+  const header = `# Thor — generated Sigma rules (${now.toISOString()})\n# Review before deploying. Convert with: sigma convert -t <backend> thor.sigma.yml\n`;
+  return header + specs.map(s => sigmaDoc(s, uuid(), date)).join('\n---\n') + '\n';
+}

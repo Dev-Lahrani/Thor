@@ -16,7 +16,7 @@ describe('defang', () => {
   });
 });
 
-import { buildSuricataRules, buildStixBundle, isIpv4 } from './ioc';
+import { buildSuricataRules, buildStixBundle, buildSigmaRules, isIpv4 } from './ioc';
 import type { IocIndicator } from '../types';
 
 function ioc(partial: Partial<IocIndicator>): IocIndicator {
@@ -102,5 +102,41 @@ describe('buildStixBundle', () => {
 
   it('drops indicators it cannot express as a pattern', () => {
     expect(buildStixBundle([ioc({ value: 'garbage' })], now, uuid).objects).toHaveLength(0);
+  });
+});
+
+describe('buildSigmaRules', () => {
+  let n = 0;
+  const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  const now = new Date('2026-06-15T00:00:00Z');
+
+  it('emits one rule per indicator class with de-duplicated, quoted values', () => {
+    const out = buildSigmaRules(
+      [
+        ioc({ type: 'c2-ip', value: '1.2.3.4', threat: 'QakBot' }),
+        ioc({ type: 'c2-ip', value: '1.2.3.4', threat: 'QakBot' }),
+        ioc({ type: 'attacker-ip', value: '5.6.7.8' }),
+        ioc({ type: 'phishing-url', value: "https://evil.example/o'neil?x=1" }),
+        ioc({ type: 'phishing-url', value: 'not a url' }),
+      ],
+      now,
+      uuid,
+    );
+    const docs = out.split('\n---\n');
+    expect(docs).toHaveLength(3);
+    expect(docs[0]).toContain('DestinationIp:');
+    expect(docs[0].match(/'1\.2\.3\.4'/g)).toHaveLength(1);
+    expect(docs[0]).toContain('(QakBot)');
+    expect(docs[0]).toContain('date: 2026/06/15');
+    expect(docs[0]).toMatch(/id: 00000000-0000-4000-8000-\d{12}/);
+    expect(docs[1]).toContain("- '5.6.7.8'");
+    expect(docs[2]).toContain("- 'evil.example'");
+    expect(out.trimEnd().endsWith('level: high')).toBe(true);
+  });
+
+  it('escapes single quotes and skips empty classes', () => {
+    const out = buildSigmaRules([ioc({ type: 'c2-ip', value: '9.9.9.9', threat: "it's" })], now, uuid);
+    expect(out).toContain("(it''s)");
+    expect(out.split('\n---\n')).toHaveLength(1);
   });
 });
