@@ -5,13 +5,13 @@
 **A live, key-free cyber threat intelligence dashboard.**
 
 Real-time map of actively exploited vulnerabilities, botnet C2 servers, attack
-sources, phishing infrastructure, and data breaches — wrapped in a cyberpunk
-SOC-style interface. No API keys. No accounts. No telemetry.
+sources, phishing infrastructure, and data breaches — in a sharp, briefing-room
+style interface. No API keys. No accounts. No telemetry.
 
 [![CI](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Tests](https://img.shields.io/badge/tests-35%20passing-success)](#-development)
+[![Tests](https://img.shields.io/badge/tests-63%20passing-success)](#-development)
 [![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
@@ -61,6 +61,10 @@ into a single live dashboard you can run in 30 seconds:
   flags, required actions, and federal remediation due dates
 - **KEV ↔ CVE join** — every CVE row shows whether it's actively exploited
 - Filter by severity, vendor, or CVE id
+- **KEV remediation tracker** — overdue / due-within-7-days / ransomware views
+  built on the CISA BOD 22-01 due dates, with per-card "Nd overdue" status
+- **Vendor exposure** — vendors ranked by actively-exploited CVEs (and how
+  many are tied to ransomware); click one to filter the CVE table
 
 ### 📡 Threat Intel Feeds
 - **Feodo Tracker** — botnet command-and-control servers (malware family per IP)
@@ -68,6 +72,8 @@ into a single live dashboard you can run in 30 seconds:
 - **OpenPhish** — live phishing URL feed
 - **ISC threat level strip** — current internet storm condition
 - Copy-as-IOC — one click to copy any indicator
+- **Defang toggle** (`hxxps[://]host[.]tld`, `1[.]2[.]3[.]4`) on by default, plus
+  **Copy all** for the current view — safe to paste into tickets and chat
 
 ### 💥 Data Breaches
 - **HaveIBeenPwned catalog** — 1,000+ breaches with exposed-account counts
@@ -79,6 +85,14 @@ into a single live dashboard you can run in 30 seconds:
 - Toast notifications for new high-severity signals (configurable threshold)
 - Optional audio alerts for critical events
 - Export to JSON/CSV, KEV catalog, IOC list, or a firewall-ready **IP blocklist**
+- **Detection formats** — Suricata `alert` rules for C2/attacker IPs and a
+  **STIX 2.1** indicator bundle for TIPs/MISP
+
+### ⌨️ Analyst ergonomics
+- Keyboard shortcuts — `1`–`4` pages, `/` search, `r` refresh, `e` export,
+  `,` settings, `?` cheat sheet, `Esc` close
+- Feed health in the footer — a status dot per source and a `Feeds N/6` summary
+- Stalled feeds time out (20s) instead of blocking the dashboard
 
 ## 🚀 Quick start
 
@@ -119,8 +133,22 @@ npm run preview
 | 🌍 | Open 3D globe view |
 | 📈 | Open threat trends dashboard |
 | 📊 | Toggle stats overlay |
-| 📤 | Export data (JSON / CSV / blocklist) |
+| 📤 | Export data (JSON / CSV / blocklist / Suricata / STIX 2.1) |
 | ⚙️ | Settings (notifications, refresh interval) |
+
+### Keyboard shortcuts
+
+| Key | Action |
+|-----|--------|
+| `1` `2` `3` `4` | Map / Vulns / Intel / Breaches |
+| `/` | Focus the page's search or filter box |
+| `r` | Refresh all feeds |
+| `e` | Export dialog |
+| `,` | Settings |
+| `?` | Show the shortcut sheet |
+| `Esc` | Close the top dialog, or clear the selected signal |
+
+Shortcuts are ignored while typing and when Ctrl/Cmd/Alt is held.
 
 ### Searching
 

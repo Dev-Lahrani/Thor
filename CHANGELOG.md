@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-01
+
+### Added
+- **KEV remediation tracker** — status tiles and views for overdue, due within
+  7 days, on-schedule and ransomware-linked KEV entries, based on the CISA
+  BOD 22-01 due dates; paginated KEV cards with a due-status line.
+- **Vendor exposure panel** — vendors ranked by KEV count and ransomware use;
+  clicking one filters the CVE table.
+- **Defanged IOCs** — display/copy toggle (on by default) and *Copy all* for the
+  current Intel view.
+- **Suricata rules** and **STIX 2.1 bundle** exports.
+- **Keyboard shortcuts** with a `?` help sheet.
+- **Feed health** dots and a `Feeds N/6` summary in the footer; the version
+  label now comes from `package.json`.
+
+### Changed
+- **AEGIS theme** — the neon/glassmorphism look is replaced with a sharp,
+  single-accent design: IBM Plex Sans/Mono, solid surfaces, no gradients or
+  blur, ≤6px radii, left-border selection states, underline tab bars.
+- Map no longer gets squeezed by the threat sidebar.
+
+### Fixed
+- Feed and relay requests now time out (20s; 6s per geolocation lookup, 15s
+  geolocation budget per refresh). Previously one stalled request could leave
+  the dashboard on the loading screen indefinitely.
+- React-hooks lint errors (ref written during render, setState inside effects).
+- `@types/three` declared directly, so strict installers (pnpm) type-check.
+
 ## [3.0.2] - 2026-09-17
 
 ### Changed
