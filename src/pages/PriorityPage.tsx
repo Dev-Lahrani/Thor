@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Crosshair, ChevronRight, CalendarPlus, Download, Search, ExternalLink, Info } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
@@ -123,6 +124,20 @@ export const PriorityPage: React.FC = () => {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
+
+  // Deep link from the command palette: { query, open }. Resolved during
+  // render (React's "adjust state on prop change" pattern), once per navigation.
+  const location = useLocation();
+  const [handledNav, setHandledNav] = useState<unknown>(null);
+  const navState = location.state as { query?: string; open?: string } | null;
+  if (navState?.query && location.state !== handledNav) {
+    setHandledNav(location.state);
+    setQuery(navState.query);
+    setOpen(navState.open ?? null);
+    setFilter('all');
+    setOnlyStack(false);
+    setLimit(PAGE);
+  }
 
   const queue = useMemo(() => buildPriorityQueue({ kev, cves, epss, stack }), [kev, cves, epss, stack]);
   const counts = useMemo(() => countDecisions(queue), [queue]);

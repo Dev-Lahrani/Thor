@@ -1,6 +1,6 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { Header, Footer, NotificationToast, SettingsModal, ExportModal, LoadingScreen, ShortcutsHelp } from '../components';
+import { Header, Footer, NotificationToast, SettingsModal, ExportModal, LoadingScreen, ShortcutsHelp, CommandPalette } from '../components';
 
 // Heavy, rarely-opened panels: loaded on first open
 const Globe3D = lazy(() => import('../components/Globe3D').then(m => ({ default: m.Globe3D })));
@@ -58,6 +58,19 @@ export const Layout: React.FC = () => {
     });
   }, [lastUpdated, feedStatus, kev, cves, iocs]);
   const [showHelp, setShowHelp] = useState(false);
+  const [showPalette, setShowPalette] = useState(false);
+
+  const paletteActions = useMemo(
+    () => [
+      { id: 'refresh', label: 'Refresh feeds', hint: 'R', run: () => void refresh() },
+      { id: 'export', label: 'Export data', hint: 'CSV · JSON · STIX · Suricata · Sigma', keywords: 'download', run: () => setIsExportOpen(true) },
+      { id: 'settings', label: 'Settings', hint: ',', keywords: 'preferences notifications', run: () => setIsSettingsOpen(true) },
+      { id: 'globe', label: 'Open 3D globe', keywords: 'three', run: () => setShowGlobe(true) },
+      { id: 'trends', label: 'Open threat trends', keywords: 'charts', run: () => setShowTrends(true) },
+      { id: 'help', label: 'Keyboard shortcuts', hint: '?', run: () => setShowHelp(true) },
+    ],
+    [refresh, setIsExportOpen, setIsSettingsOpen, setShowGlobe, setShowTrends],
+  );
 
   useKeyboardShortcuts((action: ShortcutAction) => {
     switch (action.type) {
@@ -79,10 +92,14 @@ export const Layout: React.FC = () => {
       case 'help':
         setShowHelp(h => !h);
         break;
+      case 'palette':
+        setShowPalette(p => !p);
+        break;
       case 'close':
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         // Close the top-most overlay first; with none open, clear the selection
-        if (showHelp) setShowHelp(false);
+        if (showPalette) setShowPalette(false);
+        else if (showHelp) setShowHelp(false);
         else if (isExportOpen) setIsExportOpen(false);
         else if (isSettingsOpen) setIsSettingsOpen(false);
         else if (showGlobe) setShowGlobe(false);
@@ -149,6 +166,7 @@ export const Layout: React.FC = () => {
       />
 
       <ShortcutsHelp isOpen={showHelp} onClose={() => setShowHelp(false)} />
+      <CommandPalette isOpen={showPalette} onClose={() => setShowPalette(false)} actions={paletteActions} />
 
       <Suspense fallback={null}>
         {showTrends && (

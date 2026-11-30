@@ -21,6 +21,12 @@ describe('resolveShortcut', () => {
     expect(resolveShortcut({ key: 'Escape', targetTag: 'INPUT' })).toEqual({ type: 'close' });
   });
 
+  it('opens the palette with Ctrl/Cmd+K, even while typing', () => {
+    expect(resolveShortcut({ key: 'k', ctrlKey: true })).toEqual({ type: 'palette' });
+    expect(resolveShortcut({ key: 'K', metaKey: true, targetTag: 'INPUT' })).toEqual({ type: 'palette' });
+    expect(resolveShortcut({ key: 'k' })).toBeNull();
+  });
+
   it('returns null for unbound keys', () => {
     expect(resolveShortcut({ key: 'z' })).toBeNull();
   });

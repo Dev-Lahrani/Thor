@@ -1,7 +1,7 @@
 // ============================================================
 // Thor — keyboard shortcuts
 // Key → action table plus a pure resolver (unit-tested) used by
-// useKeyboardShortcuts. Single keys only, no chords, ignored while typing.
+// useKeyboardShortcuts. Single keys (plus Ctrl/⌘+K), ignored while typing.
 // ============================================================
 
 export type ShortcutAction =
@@ -11,6 +11,7 @@ export type ShortcutAction =
   | { type: 'export' }
   | { type: 'settings' }
   | { type: 'help' }
+  | { type: 'palette' }
   | { type: 'close' };
 
 export interface ShortcutDef {
@@ -28,6 +29,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { keys: ['6'], label: 'Stack watch', action: { type: 'navigate', to: '/stack' } },
   { keys: ['7'], label: 'Brief (pressure index & SITREP)', action: { type: 'navigate', to: '/brief' } },
   { keys: ['8'], label: 'Priority (SSVC decisions)', action: { type: 'navigate', to: '/priority' } },
+  { keys: ['Ctrl+K'], label: 'Command palette — search everything', action: { type: 'palette' } },
   { keys: ['/'], label: 'Focus search / filter', action: { type: 'focus-search' } },
   { keys: ['r'], label: 'Refresh feeds', action: { type: 'refresh' } },
   { keys: ['e'], label: 'Export', action: { type: 'export' } },
@@ -49,6 +51,8 @@ export interface KeyLike {
 const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 export function resolveShortcut(e: KeyLike): ShortcutAction | null {
+  // The one chord: Ctrl/⌘+K opens the palette, even from inside a text field
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') return { type: 'palette' };
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
   const typing = e.targetEditable || (e.targetTag !== undefined && TYPING_TAGS.has(e.targetTag.toUpperCase()));
   // While typing, only Escape is honoured (to back out of the field/dialog)
