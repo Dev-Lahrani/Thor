@@ -93,7 +93,7 @@ export const Layout: React.FC = () => {
         <Outlet />
       </div>
 
-      <Footer />
+      <Footer feedStatus={feedStatus} />
 
       <NotificationToast
         notifications={notifications}
