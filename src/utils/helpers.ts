@@ -76,7 +76,22 @@ export function severityIndex(sev: SeverityLevel): number {
 // ------------------------------------------------------------
 // Date formatting
 // ------------------------------------------------------------
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Format a timestamp for display. Date-only strings (KEV dateAdded/dueDate,
+ * HIBP breachDate) are shown without a time and in UTC — otherwise UTC
+ * midnight renders as e.g. "05:30 AM" (IST) or the previous day (US).
+ */
 export function formatDate(dateString: string): string {
+  if (DATE_ONLY.test(dateString)) {
+    return new Date(`${dateString}T00:00:00Z`).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
   const date = new Date(dateString);
   return date.toLocaleDateString('en-US', {
     month: 'short',

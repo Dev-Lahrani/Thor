@@ -112,3 +112,11 @@ describe('coordsToMapPosition', () => {
     expect(b.y).toBeGreaterThan(a.y);
   });
 });
+
+describe('formatDate (date-only)', () => {
+  it('renders YYYY-MM-DD without a time and without timezone drift', async () => {
+    const { formatDate } = await import('./helpers');
+    expect(formatDate('2026-06-01')).toBe('Jun 1, 2026');
+    expect(formatDate('2026-01-01')).toBe('Jan 1, 2026');
+  });
+});
