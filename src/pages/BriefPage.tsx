@@ -1,9 +1,12 @@
-import React, { useMemo } from 'react';
-import { Gauge, History, Skull } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Gauge, History, Skull, FileText, Copy, Check, Download } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { computePressure, type PressureLevel } from '../utils/pressure';
 import { diffSnapshot, sessionBaseline } from '../utils/snapshot';
 import { formatRelativeTime } from '../utils/helpers';
+import { buildSitrep } from '../utils/sitrep';
+import { matchStack, parseStack } from '../utils/stack';
+import { useStackText } from '../hooks/useStack';
 
 const LEVEL_STYLE: Record<PressureLevel, { text: string; bg: string; label: string; color: string }> = {
   low: { text: 'text-low', bg: 'bg-low', label: 'Low', color: 'var(--color-low)' },
@@ -16,7 +19,10 @@ const LEVEL_STYLE: Record<PressureLevel, { text: string; bg: string; label: stri
 const SEGMENTS = 25;
 
 export const BriefPage: React.FC = () => {
-  const { kev, cves, iocs, lastUpdated } = useThreat();
+  const { kev, kevAll, cves, iocs, lastUpdated } = useThreat();
+  const [stackText] = useStackText();
+  const [includeStack, setIncludeStack] = useState(true);
+  const [copied, setCopied] = useState(false);
   // Recompute when a refresh lands (lastUpdated) so 'now' stays current
   const pressure = useMemo(
     () => computePressure({ kev, cves, iocs, now: lastUpdated ?? undefined }),
@@ -39,6 +45,41 @@ export const BriefPage: React.FC = () => {
     const ids = new Set(diff.newKev);
     return kev.filter(k => ids.has(k.cveID));
   }, [kev, diff.newKev]);
+  const stack = useMemo(() => matchStack(parseStack(stackText), kevAll, cves), [stackText, kevAll, cves]);
+
+  const sitrep = useMemo(
+    () =>
+      buildSitrep({
+        now: lastUpdated ?? new Date(),
+        pressure,
+        kev,
+        cves,
+        iocs,
+        diff,
+        stack: includeStack ? stack : undefined,
+      }),
+    [lastUpdated, pressure, kev, cves, iocs, diff, stack, includeStack],
+  );
+
+  const copySitrep = async () => {
+    try {
+      await navigator.clipboard.writeText(sitrep);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+
+  const downloadSitrep = () => {
+    const url = URL.createObjectURL(new Blob([sitrep], { type: 'text/markdown' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `thor-sitrep-${(lastUpdated ?? new Date()).toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const newCritCves = useMemo(() => {
     const ids = new Set(diff.newCves);
     return cves.filter(c => ids.has(c.id) && c.cvssScore >= 9).sort((a, b) => b.cvssScore - a.cvssScore);
@@ -170,6 +211,34 @@ export const BriefPage: React.FC = () => {
             )}
           </div>
         )}
+      </section>
+
+      {/* SITREP */}
+      <section>
+        <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
+          <h3 className="label-mono text-[11.5px] font-semibold text-muted flex items-center gap-2">
+            <FileText className="w-3.5 h-3.5 text-accent" />
+            Situation report
+            <span className="text-dim normal-case tracking-normal">· Markdown for Slack, Jira, GitHub or email</span>
+          </h3>
+          <div className="flex items-center gap-2">
+            <label className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wide text-muted cursor-pointer select-none mr-2">
+              <input type="checkbox" checked={includeStack} onChange={e => setIncludeStack(e.target.checked)} className="accent-[#e8711f]" />
+              Include my stack{stack.length ? ` (${stack.length})` : ''}
+            </label>
+            <button onClick={() => void copySitrep()} className="btn-primary !py-1.5 flex items-center gap-1.5">
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+            <button onClick={downloadSitrep} className="btn-secondary !py-1.5 flex items-center gap-1.5">
+              <Download className="w-3.5 h-3.5" />
+              .md
+            </button>
+          </div>
+        </div>
+        <pre className="panel p-4 max-h-[420px] overflow-auto font-mono text-[11.5px] leading-relaxed text-muted whitespace-pre-wrap">
+          {sitrep}
+        </pre>
       </section>
     </div>
   );
