@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.0] - 2026-12-01
+
+### Added
+- **Triage** (`/triage`) — paste logs, emails or advisories; IPs, URLs, domains,
+  CVE ids and hashes are extracted (defanged forms re-fanged) and matched
+  against Feodo C2, DShield, OpenPhish and the full CISA KEV catalog. Copy hits
+  or export a CSV. Runs entirely in the browser.
+- **Stack Watch** (`/stack`) — declare your products; each is matched against
+  every KEV entry and the NVD window and ranked by urgency (overdue /
+  ransomware-linked first). Presets, expandable details, nav badge.
+- **Stack alerts** — in-app and optional desktop notifications when a new KEV
+  entry matches your stack.
+- **Brief** (`/brief`) with the **Threat Pressure Index** (0–100, explained per
+  factor), **since your last visit** (new KEV/CVEs/C2 and pressure delta,
+  NEW badges on KEV cards) and a one-click **Markdown SITREP**.
+- **CVSS decoder** — expandable CVE rows with a plain-English reading of the
+  vector, CWE link, references and KEV required action.
+- Shortcuts `5` `6` `7` for the new pages.
+
+### Changed
+- The full KEV catalog is now kept for matching (`kevAll`); dashboard views
+  still show the 180-day window.
+- Map category filters moved from the header into the map toolbar; header is
+  a single row with a scrollable tab bar.
+- Route-level code splitting and lazy globe/trends: initial JS 1,854 kB →
+  370 kB (515 → 113 kB gzip).
+
+### Fixed
+- Map category toggles disappeared when switched off and could not be
+  switched back on.
+- Date-only fields (KEV dates, breach dates) showed a bogus "05:30 AM" or the
+  previous day depending on timezone.
+
 ## [3.1.0] - 2026-12-01
 
 ### Added

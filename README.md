@@ -11,7 +11,7 @@ style interface. No API keys. No accounts. No telemetry.
 [![CI](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Tests](https://img.shields.io/badge/tests-63%20passing-success)](#-development)
+[![Tests](https://img.shields.io/badge/tests-107%20passing-success)](#-development)
 [![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
@@ -34,7 +34,31 @@ into a single live dashboard you can run in 30 seconds:
 - 📤 **Actionable** — export IOCs as CSV/JSON or a firewall-ready blocklist.
 - 🔒 **Private by design** — client-side only; no backend, no keys, no tracking.
 
+### What other free dashboards don't do
+
+- **It's about *you*, not just the internet.** Declare your stack once and Thor
+  tells you which of your products are being exploited right now, how late
+  you are on CISA's deadlines, and pings you when a new one lands.
+- **Paste anything, get a verdict.** Drop in an auth log, a phishing email or a
+  vendor advisory: Thor pulls out every IP, URL, domain, CVE and hash (even
+  defanged ones) and checks them against live C2, phishing and KEV data —
+  entirely in your browser.
+- **One number, fully explained.** The Threat Pressure Index turns the day's
+  feeds into a 0–100 reading where every point is accounted for.
+- **Knows what changed.** Thor remembers your last visit and shows the new
+  exploited vulns, new CVEs and C2 churn since then.
+- **Writes the update for you.** A one-click Markdown SITREP for Slack, Jira or
+  email — defanged, with your stack's exposure up top.
+
 ## 🖼️ Screenshots
+
+| Brief — pressure index, what changed, SITREP |
+|---|
+| ![Brief page](docs/screenshots/brief.png) |
+
+| Stack Watch | Triage |
+|---|---|
+| ![Stack watch with an alert](docs/screenshots/stack.png) | ![Paste-in triage](docs/screenshots/triage.png) |
 
 | Vulnerabilities | Threat Intel |
 |---|---|
@@ -45,6 +69,32 @@ into a single live dashboard you can run in 30 seconds:
 | ![HIBP breach catalog](docs/screenshots/breaches.png) | *3D globe view with the same live signals* |
 
 ## ✨ Features
+
+### 🧭 Brief (`/brief`)
+- **Threat Pressure Index** — 0–100 from five saturating factors (new KEV in 7d,
+  ransomware-linked KEV in 30d, CVSS 9+ CVEs, remote/no-auth/no-click CVEs,
+  active C2), with a per-factor breakdown
+- **Since your last visit** — new KEV entries, new CVEs, new and offline C2,
+  and the pressure delta (a "visit" starts after 30 minutes away)
+- **SITREP** — one-click Markdown situation report: bottom line, your stack,
+  KEV added this week, deadlines in the next 7 days, critical CVEs, C2 by family
+
+### 🧱 Stack Watch (`/stack`)
+- List what you run (`fortinet fortios`, `citrix`, `microsoft exchange`…) or use
+  presets; matched against the **entire** CISA KEV catalog and the NVD window
+- Each item ranked *Act now / Exposed / History / Quiet* with overdue and
+  ransomware counts; expand for the matching KEVs and new CVEs
+- **Stack alerts** — in-app (and optional desktop) notification when a new KEV
+  hits your stack; an *act now* badge on the nav from any page
+- Stored only in your browser
+
+### 🔬 Triage (`/triage`)
+- Paste logs, emails, advisories or chat — extracts IPv4, URLs, domains, CVE
+  ids, MD5/SHA1/SHA256, re-fanging `hxxps[://]`, `[.]`, `(.)`, `[dot]`, `[@]`
+- Verdicts: **malicious** (Feodo C2, OpenPhish URL), **exploited** (CISA KEV),
+  **suspicious** (DShield attacker, phishing host), **known CVE**, **internal**
+  (RFC1918/CGNAT/loopback), **no match**
+- Copy hits (defanged) or download a CSV report; nothing pasted leaves the browser
 
 ### 🗺️ Live Threat Map
 - Real-time threat signals on an interactive SVG world map (zoom/pan)
@@ -61,6 +111,9 @@ into a single live dashboard you can run in 30 seconds:
   flags, required actions, and federal remediation due dates
 - **KEV ↔ CVE join** — every CVE row shows whether it's actively exploited
 - Filter by severity, vendor, or CVE id
+- **Click any CVE** for a plain-English CVSS decoding ("Remotely exploitable
+  without authentication and with no user interaction — full compromise"),
+  CWE, references and KEV required action
 - **KEV remediation tracker** — overdue / due-within-7-days / ransomware views
   built on the CISA BOD 22-01 due dates, with per-card "Nd overdue" status
 - **Vendor exposure** — vendors ranked by actively-exploited CVEs (and how
@@ -124,6 +177,9 @@ npm run preview
 | `/vulnerabilities` | **Vulns** — CVE table + KEV cards |
 | `/threat-intel` | **Intel** — C2 / attacker / phishing IOC feeds |
 | `/breaches` | **Breaches** — HIBP breach catalog |
+| `/triage` | **Triage** — paste text, extract + match indicators |
+| `/stack` | **Stack** — your products vs. KEV/NVD, with alerts |
+| `/brief` | **Brief** — pressure index, since-last-visit, SITREP |
 
 ### Toolbar controls
 
@@ -141,6 +197,7 @@ npm run preview
 | Key | Action |
 |-----|--------|
 | `1` `2` `3` `4` | Map / Vulns / Intel / Breaches |
+| `5` `6` `7` | Triage / Stack / Brief |
 | `/` | Focus the page's search or filter box |
 | `r` | Refresh all feeds |
 | `e` | Export dialog |
@@ -185,11 +242,13 @@ src/
 ├── components/        # ThreatMap, Sidebar, ExportModal, Globe3D, charts…
 ├── context/
 │   └── ThreatContext.tsx   # Shared state: feeds, filters, notifications
-├── pages/             # Layout, MapView, Vulnerabilities, Intel, Breaches
+├── hooks/             # keyboard shortcuts, stack store, stack alerts
+├── pages/             # Map, Vulns, Intel, Breaches, Triage, Stack, Brief
 ├── services/
 │   └── api.ts         # Feed layer: NVD, KEV, Feodo, DShield, OpenPhish, HIBP
 ├── types/             # TypeScript types
-├── utils/             # helpers, csv export, audio
+├── utils/             # pure, unit-tested logic: triage, stack, pressure,
+│                      #   sitrep, snapshot, cvss, kev, ioc, csv, shortcuts
 └── main.tsx           # Routes + provider
 ```
 
