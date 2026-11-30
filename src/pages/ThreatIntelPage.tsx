@@ -67,24 +67,29 @@ export const ThreatIntelPage: React.FC = () => {
   const [infocon, setInfocon] = useState<InfoconResponse | null>(null);
   const [highlightedIocId, setHighlightedIocId] = useState<string | null>(null);
 
-  // Prefill from a search-bar IOC selection (navigated with state: { focusIoc })
-  useEffect(() => {
-    const focusIoc = (location.state as { focusIoc?: string } | null)?.focusIoc;
-    if (!focusIoc) return;
+  // Prefill from a search-bar IOC selection (navigated with state: { focusIoc }).
+  // Applied during render when the nav state changes, instead of via setState
+  // in an effect (which costs a cascading render).
+  const [handledNavState, setHandledNavState] = useState<unknown>(null);
+  const focusIoc = (location.state as { focusIoc?: string } | null)?.focusIoc;
+  if (focusIoc && location.state !== handledNavState) {
     const ioc = iocs.find(i => i.id === focusIoc);
-    if (!ioc) return;
-    const tabByType: Record<IocType, IocTab> = {
-      'c2-ip': 'c2',
-      'attacker-ip': 'attackers',
-      'phishing-url': 'phishing',
-    };
-    setTab(tabByType[ioc.type]);
-    setQuery(ioc.value);
-    setHighlightedIocId(ioc.id);
-    // Clear the nav state so back/forward doesn't re-trigger the prefill
-    window.history.replaceState({}, '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state]);
+    if (ioc) {
+      const tabByType: Record<IocType, IocTab> = {
+        'c2-ip': 'c2',
+        'attacker-ip': 'attackers',
+        'phishing-url': 'phishing',
+      };
+      setHandledNavState(location.state);
+      setTab(tabByType[ioc.type]);
+      setQuery(ioc.value);
+      setHighlightedIocId(ioc.id);
+    }
+  }
+  // Clear the nav state so back/forward doesn't re-trigger the prefill
+  useEffect(() => {
+    if (handledNavState) window.history.replaceState({}, '');
+  }, [handledNavState]);
 
   // ISC threat level strip (nice-to-have, feed verified)
   useEffect(() => {

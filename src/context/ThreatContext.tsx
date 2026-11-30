@@ -167,7 +167,9 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const previousEventIds = useRef<Set<string>>(new Set());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   // Notification audio
   useEffect(() => {
@@ -265,22 +267,26 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }
   }, [settings]);
 
-  // Deep link: ?event=<id> selects that event once events have loaded
-  const [deepLinkApplied, setDeepLinkApplied] = useState(false);
-  useEffect(() => {
-    if (deepLinkApplied || events.length === 0) return;
-    const eventId = searchParams.get('event');
-    if (!eventId) return;
-    const match = events.find(e => e.id === eventId);
+  // Deep link: ?event=<id> selects that event once events have loaded.
+  // Resolved during render (React's "adjust state on change" pattern) rather
+  // than in an effect, so selection doesn't cost an extra cascading render.
+  const [pendingDeepLink, setPendingDeepLink] = useState<string | null>(() => searchParams.get('event'));
+  const [deepLinkResolved, setDeepLinkResolved] = useState(false);
+  if (pendingDeepLink && events.length > 0) {
+    const match = events.find(e => e.id === pendingDeepLink);
     if (match) {
       setSelectedEvent(match);
-      setDeepLinkApplied(true);
-      // Strip the param so a manual refresh doesn't re-trigger
-      const next = new URLSearchParams(searchParams);
-      next.delete('event');
-      setSearchParams(next, { replace: true });
+      setPendingDeepLink(null);
+      setDeepLinkResolved(true);
     }
-  }, [events, searchParams, setSearchParams, deepLinkApplied]);
+  }
+  // Strip the param so a manual refresh doesn't re-trigger
+  useEffect(() => {
+    if (!deepLinkResolved || !searchParams.has('event')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('event');
+    setSearchParams(next, { replace: true });
+  }, [deepLinkResolved, searchParams, setSearchParams]);
 
   const toggleFilter = useCallback((category: ThreatCategory) => {
     setFilters(prev => ({ ...prev, [category]: !prev[category] }));
