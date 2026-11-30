@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useThreat } from '../context/ThreatContext';
 import type { SeverityLevel } from '../types';
 import { SEVERITY_COLORS, formatDate, formatRelativeTime } from '../utils/helpers';
-import { kevDueStatus, summarizeKevDue, type KevDueState } from '../utils/kev';
+import { kevDueStatus, summarizeKevDue, topKevVendors, type KevDueState } from '../utils/kev';
 import {
   Bug,
   ShieldAlert,
@@ -53,6 +53,9 @@ export const VulnerabilitiesPage: React.FC = () => {
     () => kev.filter(k => k.knownRansomwareCampaignUse === 'Known').length,
     [kev]
   );
+
+  const vendors = useMemo(() => topKevVendors(kev, 8), [kev]);
+  const maxVendorCount = vendors[0]?.count ?? 1;
 
   const kevList = useMemo(() => {
     if (kevView === 'ransomware') return kev.filter(k => k.knownRansomwareCampaignUse === 'Known');
@@ -244,6 +247,38 @@ export const VulnerabilitiesPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Vendor exposure — which vendors dominate the actively-exploited list */}
+      {vendors.length > 0 && (
+        <section className="panel p-4">
+          <h3 className="label-mono text-[11.5px] font-semibold text-muted mb-3 flex items-center justify-between">
+            <span>Vendor exposure · KEV</span>
+            <span className="text-dim normal-case tracking-normal text-[10px]">click to filter CVEs</span>
+          </h3>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8">
+            {vendors.map(v => (
+              <button
+                key={v.vendor}
+                onClick={() => setQuery(v.vendor)}
+                className="flex items-center gap-3 py-1.5 text-left group"
+                title={`Filter CVEs by ${v.vendor}`}
+              >
+                <span className="font-mono text-xs text-muted w-36 truncate group-hover:text-accent">{v.vendor}</span>
+                <span className="flex-1 h-1.5 bg-surface2 rounded-sm overflow-hidden">
+                  <span
+                    className="block h-full bg-accent"
+                    style={{ width: `${(v.count / maxVendorCount) * 100}%` }}
+                  />
+                </span>
+                <span className="font-mono text-[11px] text-ink w-8 text-right">{v.count}</span>
+                <span className={`font-mono text-[10px] w-14 text-right ${v.ransomware ? 'text-crit' : 'text-dim'}`}>
+                  {v.ransomware ? `${v.ransomware} rw` : '—'}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* KEV remediation tracker */}
       <section>
