@@ -107,7 +107,7 @@ describe('normalizeNvdCve', () => {
 });
 
 import { vi, beforeEach, afterEach } from 'vitest';
-import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips } from './api';
+import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips, fetchEpss, parseEpssResponse } from './api';
 
 describe('scatterCoordinates', () => {
   it('is deterministic and within bounds', () => {
@@ -192,5 +192,36 @@ describe('recentKev', () => {
     const mk = (cveID: string, dateAdded: string) => ({ cveID, dateAdded }) as import('../types').KevEntry;
     const out = recentKev([mk('NEW', '2026-06-01'), mk('EDGE', '2026-01-02'), mk('OLD', '2021-12-10')], now);
     expect(out.map(k => k.cveID)).toEqual(['NEW', 'EDGE']);
+  });
+});
+
+describe('EPSS', () => {
+  beforeEach(() => clearFeedCache());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('parses scores and skips malformed rows', () => {
+    expect(
+      parseEpssResponse({ data: [{ cve: 'cve-2024-3400', epss: '0.93', percentile: '0.99' }, { cve: 'CVE-1', epss: 'x', percentile: '1' }] }),
+    ).toEqual({ 'CVE-2024-3400': { epss: 0.93, percentile: 0.99 } });
+    expect(parseEpssResponse(null)).toEqual({});
+  });
+
+  it('caches answers (including misses) and batches ids', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [{ cve: 'CVE-2024-3400', epss: '0.5', percentile: '0.9' }] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const first = await fetchEpss(['CVE-2024-3400', 'cve-2024-9999', 'CVE-2024-3400']);
+    expect(first).toEqual({ 'CVE-2024-3400': { epss: 0.5, percentile: 0.9 } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('cve=CVE-2024-3400,CVE-2024-9999');
+    await fetchEpss(['CVE-2024-3400', 'CVE-2024-9999']);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('is best-effort when the API fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')));
+    await expect(fetchEpss(['CVE-2024-1'])).resolves.toEqual({});
   });
 });

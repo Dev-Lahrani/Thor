@@ -6,6 +6,7 @@
 //   via r.jina.ai relay  : CISA KEV, Feodo Tracker
 // ============================================================
 
+import type { EpssScore } from '../utils/ssvc';
 import type {
   CveRecord,
   KevEntry,
@@ -90,6 +91,7 @@ function cached<T>(key: string, ttlMs: number, fetcher: () => Promise<T>): Promi
 /** Test hook: clear cached feed data. */
 export function clearFeedCache(): void {
   cache.clear();
+  epssCache.clear();
   inflight.clear();
 }
 
@@ -619,6 +621,68 @@ export async function geolocateIps(ips: string[]): Promise<Record<string, GeoEnt
 
   saveGeoCache(cacheData);
   return result;
+}
+
+// ------------------------------------------------------------
+// FIRST EPSS — probability a CVE is exploited in the next 30 days
+// https://www.first.org/epss/api (CORS-enabled, no key)
+// ------------------------------------------------------------
+
+const EPSS_API = 'https://api.first.org/data/v1/epss';
+const EPSS_TTL_MS = 6 * 60 * 60 * 1000; // scores are published daily
+const EPSS_BATCH = 80; // ids per request keeps the URL well under 2 kB
+const epssCache = new Map<string, { score: EpssScore | null; at: number }>();
+
+/** Parse one EPSS API page into a CVE -> score map. Exported for tests. */
+export function parseEpssResponse(json: unknown): Record<string, EpssScore> {
+  const out: Record<string, EpssScore> = {};
+  const rows = (json as { data?: { cve?: string; epss?: string; percentile?: string }[] })?.data;
+  if (!Array.isArray(rows)) return out;
+  for (const r of rows) {
+    const epss = Number(r.epss);
+    const percentile = Number(r.percentile);
+    if (!r.cve || !Number.isFinite(epss) || !Number.isFinite(percentile)) continue;
+    out[r.cve.toUpperCase()] = { epss, percentile };
+  }
+  return out;
+}
+
+/**
+ * EPSS scores for the given CVE ids. Batched, cached for 6 h (including
+ * "no score" answers), and best-effort: a failed batch just leaves its ids
+ * unscored and is retried next refresh.
+ */
+export async function fetchEpss(ids: string[]): Promise<Record<string, EpssScore>> {
+  const now = Date.now();
+  const out: Record<string, EpssScore> = {};
+  const todo: string[] = [];
+  for (const raw of new Set(ids.map(i => i.toUpperCase()))) {
+    const hit = epssCache.get(raw);
+    if (hit && now - hit.at < EPSS_TTL_MS) {
+      if (hit.score) out[raw] = hit.score;
+    } else {
+      todo.push(raw);
+    }
+  }
+  const batches: string[][] = [];
+  for (let i = 0; i < todo.length; i += EPSS_BATCH) batches.push(todo.slice(i, i + EPSS_BATCH));
+  await Promise.all(
+    batches.map(async batch => {
+      try {
+        const res = await timedFetch(`${EPSS_API}?cve=${batch.join(',')}&limit=${batch.length}`);
+        if (!res.ok) return;
+        const scores = parseEpssResponse(await res.json());
+        for (const id of batch) {
+          const score = scores[id] ?? null;
+          epssCache.set(id, { score, at: now });
+          if (score) out[id] = score;
+        }
+      } catch {
+        /* best-effort */
+      }
+    }),
+  );
+  return out;
 }
 
 // ------------------------------------------------------------

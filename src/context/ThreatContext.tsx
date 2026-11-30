@@ -16,7 +16,8 @@ import {
   type ReactNode,
 } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { fetchThreatFeeds } from '../services/api';
+import { fetchEpss, fetchThreatFeeds } from '../services/api';
+import type { EpssScore } from '../utils/ssvc';
 import { NOTIFICATION_SOUND } from '../utils/audio';
 import { severityIndex } from '../utils/helpers';
 import type {
@@ -88,6 +89,8 @@ interface ThreatContextValue {
   kev: KevEntry[];
   /** Full KEV catalog (all years) for matching */
   kevAll: KevEntry[];
+  /** FIRST EPSS scores for recent KEV + NVD CVEs (loaded after the feeds) */
+  epss: Record<string, EpssScore>;
   iocs: IocIndicator[];
   breaches: BreachRecord[];
   loading: boolean;
@@ -146,6 +149,7 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [cves, setCves] = useState<CveRecord[]>([]);
   const [kev, setKev] = useState<KevEntry[]>([]);
   const [kevAll, setKevAll] = useState<KevEntry[]>([]);
+  const [epss, setEpss] = useState<Record<string, EpssScore>>({});
   const [iocs, setIocs] = useState<IocIndicator[]>([]);
   const [breaches, setBreaches] = useState<BreachRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -235,6 +239,12 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setBreaches(result.breaches);
       setFeedStatus(result.feedStatus);
       setLastUpdated(new Date());
+
+      // EPSS is enrichment, not a feed: load it after the dashboard is up and
+      // never let it fail the refresh.
+      void fetchEpss([...result.kev.map(k => k.cveID), ...result.cves.map(c => c.id)])
+        .then(scores => setEpss(prev => ({ ...prev, ...scores })))
+        .catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch threat feeds');
     } finally {
@@ -347,6 +357,7 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     cves,
     kev,
     kevAll,
+    epss,
     iocs,
     breaches,
     loading,
