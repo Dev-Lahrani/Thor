@@ -26,7 +26,9 @@ const categoryIcons: Record<ThreatCategory, React.FC<LucideProps>> = {
 };
 
 // Natural Earth TopoJSON URL (110m resolution for performance)
-const LAND_GEOJSON_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json';
+// Vendored world-atlas@2.0.2 (ISC licence) — served same-origin, so the map
+// doesn't depend on (or trust) a floating-version third-party CDN at runtime.
+const LAND_GEOJSON_URL = '/data/land-110m.json';
 
 interface TopoJSON {
   type: string;
@@ -111,7 +113,8 @@ export const ThreatMap: React.FC<ThreatMapProps> = ({
     const loadMapData = async () => {
       try {
         const response = await fetch(LAND_GEOJSON_URL);
-        const topoData: TopoJSON = await response.json();
+        const topoData = (await response.json()) as TopoJSON;
+        if (!topoData || !Array.isArray(topoData.arcs) || !topoData.objects) throw new Error('Bad map data');
 
         const paths: string[] = [];
         const land = topoData.objects.land;

@@ -7,8 +7,8 @@ secrets** — which keeps the attack surface small, but not zero.
 
 | Version | Supported |
 |---------|-----------|
-| 3.0.x   | ✅        |
-| < 3.0   | ❌        |
+| 3.5.x   | ✅        |
+| < 3.5   | ❌        |
 
 ## Reporting a vulnerability
 
@@ -41,6 +41,41 @@ Not worth reporting:
 - "The app fetches public threat feeds" — that's the whole point 🙂
 - Missing CSP headers on a local-only dev server
 - Rate-limit complaints against third-party APIs
+
+## Hardening in place
+
+Thor treats every feed, every pasted text and every imported file as
+untrusted. Summary of the controls (details in the code comments):
+
+| Area | Control |
+|---|---|
+| Feed data | Schema validation at the trust boundary (`src/utils/sanitize.ts`): strict CVE ids and calendar dates, canonical IPv4, http(s)-only URLs without credentials, single-line length-capped text, bounded arrays. KEV and Feodo may arrive through a public CORS relay, so they get the same treatment as everything else. |
+| Rendering | React text rendering only — no `dangerouslySetInnerHTML`, `innerHTML` or `eval`. Feed URLs become links only after `safeHttpUrl`; all external links use `rel="noopener noreferrer"`. |
+| Exports | CSV formula neutralisation (incl. leading whitespace and full-width signs); Markdown escaping of links/HTML/tables and Slack mass mentions in the SITREP; RFC 5545 escaping plus a CR/LF guard for `.ics`; single-line YAML scalars for Sigma; quote/semicolon stripping for Suricata. |
+| Paste-in triage | Linear-time indicator extraction (a quadratic regex was a ReDoS — fixed), 1 MB analysis cap, offline heuristics, pivots are links that send nothing until clicked. |
+| Local state | Every localStorage value and imported backup is re-validated on read (allow-listed keys, own-property lookups only, size caps). |
+| Browser policy | Production builds ship a strict Content-Security-Policy `<meta>` (no inline/remote script, no eval, explicit `connect-src` allow-list, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`) and `referrer: no-referrer`. The world map is vendored, not loaded from a CDN. |
+| Supply chain | CI runs with a read-only token on pinned action SHAs; `npm audit` runs in CI. |
+
+### Deploying
+
+A `<meta>` CSP cannot set `frame-ancestors`, and some headers only work as
+real response headers. `public/_headers` (Netlify / Cloudflare Pages format)
+sets them; on other hosts configure the equivalent:
+
+```
+X-Frame-Options: DENY
+Content-Security-Policy: frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+Cross-Origin-Opener-Policy: same-origin
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+```
+
+To keep feed requests away from the public relay entirely, serve Thor behind
+the same-origin `/feeds/kev` and `/feeds/feodo` proxies (as `vite preview`
+does) — the app tries those first.
 
 ## What to expect
 

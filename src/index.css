@@ -391,6 +391,12 @@ kbd, .kbd {
 
 .noise-overlay { display: none; }
 
+/* Loading bar sweep (was an inline <style>, which the production CSP blocks) */
+@keyframes loading-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
 /* KEV pulse heatmap ramp (levels 1–3; 0 = surface2, 4 = accent) */
 :root { --pulse-1: #3a2412; --pulse-2: #6b3812; --pulse-3: #a8551a; }
 
