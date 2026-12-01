@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.2] - 2026-12-01
+
+### Security
+- **Trusted Types** enforced in the production CSP (no policy defined):
+  string assignments to DOM XSS sinks now throw, so future DOM-XSS fails
+  closed. Verified with zero violations incl. the 3D globe.
+- **CodeQL** code scanning (security-extended) on every push/PR + weekly.
+  First run found incomplete HTML stripping of HIBP descriptions
+  (`<scr<script>ipt>` survived a single pass) — fixed with `stripHtml()`.
+- **Lockfile guard** in CI: every dependency must resolve from
+  registry.npmjs.org over HTTPS with sha512 integrity before install.
+- **.npmrc**: install scripts disabled, registry pinned, exact saves,
+  engine-strict; `engines.node >= 22.19`.
+- Repository: private vulnerability reporting, secret scanning with push
+  protection, Dependabot alerts and security updates enabled.
+
 ## [3.5.1] - 2026-12-01
 
 ### Security
