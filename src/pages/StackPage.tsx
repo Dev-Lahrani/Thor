@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck, BellRing, BellOff, CalendarPlus } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck, BellRing, BellOff, CalendarPlus, Link2, Check, Download } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
 import { matchStack, parseStack, STACK_ALERTS_KEY, type StackMatch } from '../utils/stack';
@@ -7,6 +8,7 @@ import { desktopAlertsEnabled } from '../hooks/useStackAlerts';
 import { kevDueStatus } from '../utils/kev';
 import { formatRelativeTime } from '../utils/helpers';
 import { buildIcs, downloadIcs } from '../utils/ics';
+import { decodeStackFragment, encodeStackFragment, mergeStacks } from '../utils/workspace';
 
 const PRESETS: Array<{ label: string; lines: string[] }> = [
   { label: 'Edge / VPN', lines: ['fortinet fortios', 'ivanti connect secure', 'citrix netscaler', 'palo alto networks pan-os', 'cisco adaptive security appliance', 'sonicwall'] },
@@ -26,6 +28,23 @@ export const StackPage: React.FC = () => {
   const { kevAll, cves } = useThreat();
   const [text, setText] = useStackText();
   const [open, setOpen] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // A teammate's shared stack arrives in the URL fragment (never sent to a server)
+  const incoming = decodeStackFragment(location.hash);
+  const incomingCount = incoming ? incoming.split('\n').filter(Boolean).length : 0;
+  const clearIncoming = () => navigate('/stack', { replace: true });
+
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/stack#${encodeStackFragment(text)}`);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
   const [desktop, setDesktop] = useState<boolean>(
     () => desktopAlertsEnabled() && typeof Notification !== 'undefined' && Notification.permission === 'granted',
   );
@@ -86,10 +105,35 @@ export const StackPage: React.FC = () => {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-5">
         <section className="space-y-3">
+          {incoming && (
+            <div className="panel border-l-2 border-l-accent px-4 py-3 space-y-2" role="alert">
+              <div className="flex items-center gap-2 text-xs text-ink">
+                <Download className="w-4 h-4 text-accent" />
+                Someone shared a stack with you · {incomingCount} item{incomingCount === 1 ? '' : 's'}
+              </div>
+              <pre className="font-mono text-[11px] text-muted max-h-28 overflow-y-auto whitespace-pre-wrap">{incoming}</pre>
+              <div className="flex gap-2">
+                <button onClick={() => { setText(mergeStacks(text, incoming)); clearIncoming(); }} className="btn-primary !py-1 !px-2.5 text-xs">Merge into mine</button>
+                <button onClick={() => { setText(incoming + '\n'); clearIncoming(); }} className="btn-secondary !py-1 !px-2.5 text-xs">Replace mine</button>
+                <button onClick={clearIncoming} className="font-mono text-[10.5px] uppercase tracking-wide text-dim hover:text-ink px-2">Dismiss</button>
+              </div>
+            </div>
+          )}
           <div className="panel flex flex-col">
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-line">
               <span className="stat-label">Your stack · one per line</span>
-              <span className="font-mono text-[10px] text-dim">{items.length} items</span>
+              <span className="flex items-center gap-3">
+                <button
+                  onClick={() => void copyShareLink()}
+                  disabled={!items.length}
+                  title="Copy a link that carries this stack in the URL fragment — the fragment is never sent to a server"
+                  className="font-mono text-[10.5px] uppercase tracking-wide text-muted hover:text-accent disabled:opacity-40 flex items-center gap-1"
+                >
+                  {linkCopied ? <Check className="w-3 h-3 text-ok" /> : <Link2 className="w-3 h-3" />}
+                  {linkCopied ? 'Link copied' : 'Share link'}
+                </button>
+                <span className="font-mono text-[10px] text-dim">{items.length} items</span>
+              </span>
             </div>
             <textarea
               data-hotkey-search
