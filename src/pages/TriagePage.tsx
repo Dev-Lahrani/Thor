@@ -4,6 +4,7 @@ import { useThreat } from '../context/ThreatContext';
 import { extractIndicators, triage, type TriageResult, type Verdict } from '../utils/triage';
 import { defang } from '../utils/ioc';
 import { buildCsv } from '../utils/csv';
+import { pivotsFor } from '../utils/pivots';
 
 const SAMPLE = `# Paste anything: auth logs, firewall logs, phishing emails, a vendor advisory, a Slack thread.
 Dec 01 03:12:44 bastion sshd[2231]: Failed password for root from 185.220.101.4 port 51122 ssh2
@@ -173,6 +174,7 @@ export const TriagePage: React.FC = () => {
                     <th className="px-3 py-2.5 font-medium">Type</th>
                     <th className="px-3 py-2.5 font-medium">Indicator</th>
                     <th className="px-3 py-2.5 font-medium">Detail</th>
+                    <th className="px-3 py-2.5 font-medium" title="Opens a third-party site with this indicator">Pivot</th>
                     <th className="px-4 py-2.5 font-medium text-right">×</th>
                   </tr>
                 </thead>
@@ -198,6 +200,22 @@ export const TriagePage: React.FC = () => {
                           )}
                         </td>
                         <td className="px-3 py-2 text-xs text-muted">{r.detail}</td>
+                        <td className="px-3 py-2">
+                          <span className="flex flex-wrap gap-x-2 gap-y-0.5">
+                            {pivotsFor(r.kind, r.value).map(p => (
+                              <a
+                                key={p.label}
+                                href={p.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`Look up on ${p.label} (opens a third-party site)`}
+                                className="font-mono text-[10px] text-dim hover:text-accent whitespace-nowrap"
+                              >
+                                {p.label}
+                              </a>
+                            ))}
+                          </span>
+                        </td>
                         <td className="px-4 py-2 font-mono text-[11px] text-dim text-right">{r.count}</td>
                       </tr>
                     );
@@ -207,7 +225,8 @@ export const TriagePage: React.FC = () => {
             )}
           </div>
           <p className="font-mono text-[10px] text-dim">
-            "No match" means not present in the currently loaded feeds — not that an indicator is safe.
+            "No match" means not present in the currently loaded feeds — not that an indicator is safe. Look-alike and DGA checks run offline;
+            pivot links send the indicator to that site only when you click them.
           </p>
         </section>
       </div>

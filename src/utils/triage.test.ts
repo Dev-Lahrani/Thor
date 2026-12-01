@@ -98,3 +98,15 @@ describe('triage', () => {
     expect(results[results.length - 1].verdict).toBe('unknown');
   });
 });
+
+describe('triage heuristics', () => {
+  const ctx = { iocs: [], kev: [], cves: [] };
+  it('flags look-alike and DGA hosts the feeds do not know', () => {
+    const r = triage(extractIndicators('hxxps://login-m1crosoft-support[.]com/verify and xkq7v2mhd9pz.top and wikipedia.org'), ctx);
+    const byValue = Object.fromEntries(r.map(x => [x.value, x]));
+    expect(byValue['https://login-m1crosoft-support.com/verify'].verdict).toBe('suspicious');
+    expect(byValue['https://login-m1crosoft-support.com/verify'].detail).toMatch(/Impersonates microsoft\.com/);
+    expect(byValue['xkq7v2mhd9pz.top'].detail).toMatch(/DGA/);
+    expect(byValue['wikipedia.org'].verdict).toBe('unknown');
+  });
+});

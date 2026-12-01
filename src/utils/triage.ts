@@ -6,6 +6,8 @@
 // ============================================================
 
 import type { CveRecord, IocIndicator, KevEntry } from '../types';
+import { detectLookalike, LOOKALIKE_LABEL } from './lookalike';
+import { dgaScore, DGA_THRESHOLD } from './dga';
 
 export type ExtractedKind = 'ipv4' | 'url' | 'domain' | 'cve' | 'md5' | 'sha1' | 'sha256';
 
@@ -146,6 +148,27 @@ export const VERDICT_RANK: Record<Verdict, number> = {
   unknown: 5,
 };
 
+/**
+ * Offline heuristics for hosts the feeds don't know: brand impersonation and
+ * machine-generated (DGA) names. Returns a suspicious verdict or null.
+ */
+export function hostHeuristics(host: string): { verdict: Verdict; detail: string } | null {
+  const look = detectLookalike(host);
+  if (look) {
+    return {
+      verdict: 'suspicious',
+      detail: look.kind === 'punycode'
+        ? 'Internationalised (punycode) name — check for look-alike characters'
+        : `Impersonates ${look.legit} — ${LOOKALIKE_LABEL[look.kind]} ("${look.token}")`,
+    };
+  }
+  const dga = dgaScore(host);
+  if (dga.score >= DGA_THRESHOLD) {
+    return { verdict: 'suspicious', detail: `Looks machine-generated (DGA): ${dga.reasons.join(', ')}` };
+  }
+  return null;
+}
+
 export function triage(indicators: ExtractedIndicator[], ctx: TriageContext): TriageResult[] {
   const byIp = new Map<string, IocIndicator>();
   const phishUrls = new Map<string, IocIndicator>();
@@ -181,11 +204,15 @@ export function triage(indicators: ExtractedIndicator[], ctx: TriageContext): Tr
         if (hostHit) return { ...ind, verdict: 'suspicious', detail: `Host serves ${hostHit.source} phishing` };
         const ipHit = host ? byIp.get(host) : undefined;
         if (ipHit) return { ...ind, verdict: ipHit.type === 'c2-ip' ? 'malicious' : 'suspicious', detail: `Host is ${ipHit.source} ${ipHit.type === 'c2-ip' ? `C2 — ${ipHit.threat}` : 'attack source'}` };
+        const urlHeur = host && !/^\d+(\.\d+){3}$/.test(host) ? hostHeuristics(host) : null;
+        if (urlHeur) return { ...ind, ...urlHeur };
         return { ...ind, verdict: 'unknown', detail: 'Not in current feeds' };
       }
       case 'domain': {
         const hit = phishHosts.get(ind.value);
         if (hit) return { ...ind, verdict: 'suspicious', detail: `Domain serves ${hit.source} phishing` };
+        const heur = hostHeuristics(ind.value);
+        if (heur) return { ...ind, ...heur };
         return { ...ind, verdict: 'unknown', detail: 'Not in current feeds' };
       }
       case 'cve': {
