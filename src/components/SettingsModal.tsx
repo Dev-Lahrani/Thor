@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
   X,
   Bell,
@@ -6,7 +6,10 @@ import {
   VolumeX,
   RefreshCw,
   ShieldAlert,
+  HardDriveDownload,
+  HardDriveUpload,
 } from 'lucide-react';
+import { buildWorkspace, parseWorkspace } from '../utils/workspace';
 import type { SeverityLevel } from '../types';
 import type { UserSettings } from '../context/ThreatContext';
 
@@ -162,6 +165,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
+          <WorkspaceSection />
+
           {/* Footer */}
           <div className="p-5 border-t border-white/[0.06] flex justify-end">
             <button
@@ -174,5 +179,70 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
       </div>
     </>
+  );
+};
+
+/**
+ * Backup / restore of the analyst's own state (stack, remediation notes,
+ * settings). Restoring writes the validated keys and reloads, so every store
+ * re-reads from storage.
+ */
+const WorkspaceSection: React.FC = () => {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const exportBackup = () => {
+    const file = buildWorkspace(k => {
+      try { return localStorage.getItem(k); } catch { return null; }
+    });
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `thor-workspace-${file.exportedAt.slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setMessage({ ok: true, text: `Exported ${Object.keys(file.data).length} item(s)` });
+  };
+
+  const importBackup = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 4 * 1024 * 1024) return setMessage({ ok: false, text: 'File too large for a Thor backup' });
+    const parsed = parseWorkspace(await f.text());
+    if (!parsed.ok) return setMessage({ ok: false, text: parsed.error });
+    const keys = Object.keys(parsed.file.data);
+    if (!window.confirm(`Restore ${keys.length} item(s) from ${parsed.file.exportedAt.slice(0, 10) || 'backup'}? This replaces your current stack, remediation notes and settings.`)) return;
+    try {
+      for (const [k, v] of Object.entries(parsed.file.data)) localStorage.setItem(k, v);
+    } catch {
+      return setMessage({ ok: false, text: 'Browser storage is unavailable' });
+    }
+    window.location.reload();
+  };
+
+  return (
+    <div className="px-5 pb-5">
+      <label className="stat-label mb-2 block">Workspace</label>
+      <p className="text-[11px] text-dim mb-3">
+        Your stack, remediation notes and settings live only in this browser. Back them up or move them to another machine.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <button onClick={exportBackup} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+          <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-ink"><HardDriveDownload className="w-3.5 h-3.5" /> Export backup</span>
+          <span className="block text-[10.5px] text-dim mt-0.5">one .json file</span>
+        </button>
+        <button onClick={() => fileRef.current?.click()} className="p-3 bg-surface2 hover:bg-surface rounded border border-line border-l-2 hover:border-l-accent transition-colors text-left">
+          <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-ink"><HardDriveUpload className="w-3.5 h-3.5" /> Restore</span>
+          <span className="block text-[10.5px] text-dim mt-0.5">validated before anything is written</span>
+        </button>
+      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={e => { void importBackup(e.target.files?.[0]); e.target.value = ''; }}
+      />
+      {message && <p className={`mt-2 font-mono text-[10.5px] ${message.ok ? 'text-ok' : 'text-crit'}`}>{message.text}</p>}
+    </div>
   );
 };
