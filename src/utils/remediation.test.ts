@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseRemediation, updateRemediation, isResolved, statusOf, summarizeRemediation } from './remediation';
+import { parseRemediation, updateRemediation, isResolved, statusOf, summarizeRemediation, dueReminders } from './remediation';
 
 const NOW = new Date('2026-06-30T12:00:00Z');
 
@@ -37,5 +37,21 @@ describe('status helpers', () => {
     expect(isResolved(s, 'CVE-1-2222')).toBe(false);
     expect(statusOf(s, 'CVE-9-9999')).toBe('open');
     expect(summarizeRemediation(s, ['CVE-1-1111', 'CVE-1-2222', 'CVE-9-9999'])).toMatchObject({ mitigated: 1, investigating: 1, open: 1 });
+  });
+});
+
+describe('dueReminders', () => {
+  const kev = (cveID: string, dueDate: string) => ({ cveID, dueDate, vendorProject: 'V', product: 'P', vulnerabilityName: '', dateAdded: '2026-06-01', shortDescription: '', requiredAction: '', knownRansomwareCampaignUse: 'Unknown' as const });
+  const match = (raw: string, ks: ReturnType<typeof kev>[]) => ({ item: { raw, vendor: raw }, kev: ks, kevRecent: ks, overdue: 0, ransomware: 0, cves: [], urgency: 2 as const });
+
+  it('lists unresolved stack KEV due within the window, soonest first', () => {
+    const matches = [
+      match('citrix', [kev('CVE-2026-0001', '2026-07-02'), kev('CVE-2026-0002', '2026-06-30'), kev('CVE-2026-0003', '2026-06-29'), kev('CVE-2026-0004', '2026-07-09')]),
+      match('netscaler', [kev('CVE-2026-0002', '2026-06-30')]),
+    ];
+    const store = updateRemediation({}, 'CVE-2026-0001', { status: 'patched' }, NOW);
+    const r = dueReminders(matches, store, NOW);
+    expect(r.map(x => [x.kev.cveID, x.days, x.item])).toEqual([['CVE-2026-0002', 0, 'citrix']]);
+    expect(dueReminders(matches, {}, NOW).map(x => x.kev.cveID)).toEqual(['CVE-2026-0002', 'CVE-2026-0001']);
   });
 });

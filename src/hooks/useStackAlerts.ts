@@ -4,6 +4,8 @@ import { useStackText } from './useStack';
 import { matchStack, newStackHits, parseStack, STACK_ALERTS_KEY } from '../utils/stack';
 import { sessionBaseline } from '../utils/snapshot';
 import { scatterCoordinates } from '../services/api';
+import { useRemediation } from './useRemediation';
+import { dueReminders } from '../utils/remediation';
 
 export function desktopAlertsEnabled(): boolean {
   try {
@@ -68,4 +70,38 @@ export function useStackAlerts(): void {
     kev.forEach(k => seen.add(k.cveID));
     seenRef.current = seen;
   }, [lastUpdated, kev, kevAll.length, matches, pushAlert]);
+
+  // Deadline reminders: unresolved stack KEV due within 2 days, once per
+  // session per CVE (pushAlert also de-duplicates by id).
+  const [remediation] = useRemediation();
+  const remindedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!lastUpdated || kevAll.length === 0) return;
+    for (const r of dueReminders(matches, remediation)) {
+      if (remindedRef.current.has(r.kev.cveID)) continue;
+      remindedRef.current.add(r.kev.cveID);
+      const when = r.days === 0 ? 'today' : r.days === 1 ? 'tomorrow' : `in ${r.days} days`;
+      pushAlert({
+        id: `due-${r.kev.cveID}`,
+        category: 'kev',
+        title: `${r.kev.cveID} remediation due ${when} (${r.item})`,
+        description: r.kev.requiredAction || r.kev.vulnerabilityName,
+        coordinates: scatterCoordinates(r.kev.cveID),
+        approxLocation: true,
+        date: r.kev.dueDate,
+        severity: r.days === 0 ? 'critical' : 'high',
+        alertLevel: r.days === 0 ? 'red' : 'orange',
+        source: 'CISA-KEV',
+        sourceUrl: `https://nvd.nist.gov/vuln/detail/${r.kev.cveID}`,
+        magnitudeLabel: 'DUE',
+      });
+      if (desktopAlertsEnabled() && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification(`Thor · ${r.kev.cveID} due ${when}`, { body: `${r.item}: ${r.kev.vulnerabilityName}`, tag: `thor-due-${r.kev.cveID}` });
+        } catch {
+          /* notifications unsupported in this context */
+        }
+      }
+    }
+  }, [lastUpdated, kevAll.length, matches, remediation, pushAlert]);
 }

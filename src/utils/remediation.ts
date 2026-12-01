@@ -6,6 +6,10 @@
 // Stored per browser; exportable with the workspace backup.
 // ============================================================
 
+import type { StackMatch } from './stack';
+import type { KevEntry } from '../types';
+import { kevDueStatus } from './kev';
+
 export type RemediationStatus =
   | 'open'
   | 'investigating'
@@ -96,4 +100,40 @@ export function summarizeRemediation(store: RemediationStore, ids: string[]): Re
   const out = Object.fromEntries(STATUSES.map(s => [s, 0])) as Record<RemediationStatus, number>;
   for (const id of ids) out[statusOf(store, id)]++;
   return out;
+}
+
+// ------------------------------------------------------------
+// Deadline reminders
+// ------------------------------------------------------------
+
+
+export interface DueReminder {
+  kev: KevEntry;
+  item: string;
+  /** Days until due (0 = today) */
+  days: number;
+}
+
+/**
+ * Unresolved KEV entries in the user's stack whose BOD 22-01 due date is
+ * within `withinDays` (and not yet past — overdue items are already loud).
+ */
+export function dueReminders(
+  matches: StackMatch[],
+  store: RemediationStore,
+  now: Date = new Date(),
+  withinDays = 2,
+): DueReminder[] {
+  const out: DueReminder[] = [];
+  const seen = new Set<string>();
+  for (const m of matches) {
+    for (const k of m.kev) {
+      if (seen.has(k.cveID) || isResolved(store, k.cveID)) continue;
+      const due = kevDueStatus(k.dueDate, now);
+      if (due.days === null || due.days < 0 || due.days > withinDays) continue;
+      seen.add(k.cveID);
+      out.push({ kev: k, item: m.item.raw, days: due.days });
+    }
+  }
+  return out.sort((a, b) => a.days - b.days || a.kev.cveID.localeCompare(b.kev.cveID));
 }
