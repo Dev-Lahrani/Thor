@@ -58,7 +58,7 @@ export function parseRemediation(raw: string | null): RemediationStore {
   for (const [id, v] of Object.entries(data as Record<string, unknown>)) {
     if (!/^CVE-\d{4}-\d{4,}$/i.test(id) || !v || typeof v !== 'object') continue;
     const e = v as Partial<RemediationEntry>;
-    if (!e.status || !(e.status in STATUS_INFO)) continue;
+    if (typeof e.status !== 'string' || !Object.hasOwn(STATUS_INFO, e.status)) continue;
     out[id.toUpperCase()] = {
       status: e.status,
       note: typeof e.note === 'string' ? e.note.slice(0, NOTE_MAX) : '',

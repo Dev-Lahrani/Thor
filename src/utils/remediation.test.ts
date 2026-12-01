@@ -55,3 +55,10 @@ describe('dueReminders', () => {
     expect(dueReminders(matches, {}, NOW).map(x => x.kev.cveID)).toEqual(['CVE-2026-0002', 'CVE-2026-0001']);
   });
 });
+
+describe('prototype keys', () => {
+  it('rejects inherited property names as statuses', () => {
+    const s = parseRemediation(JSON.stringify({ 'CVE-2026-0001': { status: 'toString' }, 'CVE-2026-0002': { status: '__proto__' }, 'CVE-2026-0003': { status: 'patched' } }));
+    expect(Object.keys(s)).toEqual(['CVE-2026-0003']);
+  });
+});

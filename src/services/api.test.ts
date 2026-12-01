@@ -303,3 +303,12 @@ describe('hostile feed data (trust boundary)', () => {
     expect(rec.lastModified).toBe('');
   });
 });
+
+describe('EPSS parsing hardening', () => {
+  it('ignores non-CVE keys (incl. __proto__) and clamps values', () => {
+    const out = parseEpssResponse({ data: [{ cve: '__proto__', epss: '0.5', percentile: '0.5' }, { cve: 'CVE-2026-0001', epss: '7', percentile: '-1' }] });
+    expect(Object.keys(out)).toEqual(['CVE-2026-0001']);
+    expect(out['CVE-2026-0001']).toEqual({ epss: 1, percentile: 0 });
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+  });
+});

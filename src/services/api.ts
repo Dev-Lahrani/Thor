@@ -683,8 +683,10 @@ export function parseEpssResponse(json: unknown): Record<string, EpssScore> {
   for (const r of rows) {
     const epss = Number(r.epss);
     const percentile = Number(r.percentile);
-    if (!r.cve || !Number.isFinite(epss) || !Number.isFinite(percentile)) continue;
-    out[r.cve.toUpperCase()] = { epss, percentile };
+    const id = typeof r.cve === 'string' ? r.cve.toUpperCase() : '';
+    // Strict id: also keeps keys like "__proto__" out of the map
+    if (!isCveId(id) || !Number.isFinite(epss) || !Number.isFinite(percentile)) continue;
+    out[id] = { epss: Math.min(1, Math.max(0, epss)), percentile: Math.min(1, Math.max(0, percentile)) };
   }
   return out;
 }
