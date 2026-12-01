@@ -13,6 +13,7 @@ export const WORKSPACE_KEYS = [
   'thor_remediation_v1',
   'thor_settings_v1',
   'thor_defang_v1',
+  'thor_coverage_v1',
 ] as const;
 
 export type WorkspaceKey = (typeof WORKSPACE_KEYS)[number];

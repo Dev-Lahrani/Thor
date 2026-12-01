@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Swords, ExternalLink } from 'lucide-react';
+import { Swords, ExternalLink, ShieldCheck, Check } from 'lucide-react';
+import { useCoverage } from '../hooks/useCoverage';
+import { coverageStats, isCovered } from '../utils/coverage';
 import type { KevEntry } from '../types';
 import { attackFor, countTechniques, techniqueUrl, TACTIC_ORDER, type TechniqueCount } from '../utils/attack';
 
@@ -11,6 +13,8 @@ const DAY = 86_400_000;
  */
 export const AttackMatrix: React.FC<{ kev: KevEntry[]; now?: Date; days?: number }> = ({ kev, now, days = 90 }) => {
   const [picked, setPicked] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [covered, toggleCovered] = useCoverage();
 
   const { counts, total } = useMemo(() => {
     const cutoff = (now ?? new Date()).getTime() - days * DAY;
@@ -32,6 +36,9 @@ export const AttackMatrix: React.FC<{ kev: KevEntry[]; now?: Date; days?: number
     return TACTIC_ORDER.filter(t => m.has(t)).map(t => ({ tactic: t, items: m.get(t)! }));
   }, [counts]);
 
+  const stats = useMemo(() => coverageStats(counts, covered), [counts, covered]);
+  const configured = covered.length > 0;
+
   if (!total) return null;
   const max = Math.max(...counts.map(c => c.count));
   const pickedRow = counts.find(c => c.technique.id === picked);
@@ -43,7 +50,41 @@ export const AttackMatrix: React.FC<{ kev: KevEntry[]; now?: Date; days?: number
         <h3 className="flex items-center gap-2 stat-label !text-muted">
           <Swords className="w-3.5 h-3.5 text-accent" /> What exploitation gives attackers · ATT&amp;CK · last {days} days
         </h3>
-        <span className="font-mono text-[10.5px] text-dim">{total} KEV additions mapped via CWE + description</span>
+        <span className="flex items-center gap-3">
+          <span className="font-mono text-[10.5px] text-dim">{total} KEV additions mapped via CWE + description</span>
+          <button
+            onClick={() => setEditing(e => !e)}
+            aria-pressed={editing}
+            className={`no-print font-mono text-[10.5px] uppercase tracking-wide px-2 py-0.5 rounded border flex items-center gap-1 ${editing ? 'border-accent text-accent bg-accent-soft/30' : 'border-line text-muted hover:text-ink'}`}
+          >
+            <ShieldCheck className="w-3 h-3" /> {editing ? 'Done' : 'My coverage'}
+          </button>
+        </span>
+      </div>
+      {/* Detection coverage vs. what's being exploited */}
+      <div className="flex items-center flex-wrap gap-x-6 gap-y-1 px-5 py-2 border-b border-line text-[11px]">
+        {configured ? (
+          <>
+            <span className="text-muted">
+              Detection coverage{' '}
+              <span className={`font-mono font-semibold ${stats.weighted >= 0.75 ? 'text-ok' : stats.weighted >= 0.4 ? 'text-med' : 'text-crit'}`}>
+                {Math.round(stats.weighted * 100)}%
+              </span>{' '}
+              <span className="text-dim">of exploited technique occurrences</span>
+            </span>
+            <span className="text-muted font-mono">{stats.coveredSeen}/{stats.seen} <span className="text-dim font-sans">techniques</span></span>
+            {stats.gaps[0] && (
+              <span className="text-muted">
+                Biggest gap: <span className="font-mono text-crit">{stats.gaps[0].technique.id}</span> {stats.gaps[0].technique.name}{' '}
+                <span className="text-dim">({stats.gaps[0].count} CVEs)</span>
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="text-dim">
+            {editing ? 'Click every technique your detections cover — sub-techniques inherit from their parent.' : 'Mark which techniques your detections cover to see the gaps that live exploitation is hitting.'}
+          </span>
+        )}
       </div>
       <div className="overflow-x-auto">
         <div className="grid gap-px bg-line min-w-[720px]" style={{ gridTemplateColumns: `repeat(${byTactic.length}, minmax(0, 1fr))` }}>
@@ -56,14 +97,22 @@ export const AttackMatrix: React.FC<{ kev: KevEntry[]; now?: Date; days?: number
               {items.map(c => {
                 const on = picked === c.technique.id;
                 const intensity = 0.15 + 0.85 * (c.count / max);
+                const cov = isCovered(covered, c.technique.id);
+                const edge = on ? 'var(--color-accent)' : configured ? (cov ? 'var(--color-ok)' : 'var(--color-crit)') : undefined;
                 return (
                   <button
                     key={c.technique.id}
-                    onClick={() => setPicked(on ? null : c.technique.id)}
-                    aria-pressed={on}
-                    className={`text-left px-3 py-2 border-b border-line last:border-b-0 relative ${on ? 'bg-surface2' : 'hover:bg-surface2/60'}`}
-                    style={{ boxShadow: on ? 'inset 2px 0 0 var(--color-accent)' : undefined }}
+                    onClick={() => (editing ? toggleCovered(c.technique.id) : setPicked(on ? null : c.technique.id))}
+                    aria-pressed={editing ? cov : on}
+                    title={editing ? (cov ? 'Covered — click to unmark' : 'Click to mark as covered') : undefined}
+                    className={`text-left px-3 py-2 border-b border-line last:border-b-0 relative ${on ? 'bg-surface2' : 'hover:bg-surface2/60'} ${editing ? 'cursor-copy' : ''}`}
+                    style={{ boxShadow: edge ? `inset 2px 0 0 ${edge}` : undefined }}
                   >
+                    {configured && (
+                      <span className={`absolute top-1.5 right-2 font-mono text-[9px] uppercase ${cov ? 'text-ok' : 'text-crit'}`}>
+                        {cov ? <Check className="w-3 h-3" /> : 'gap'}
+                      </span>
+                    )}
                     <span className="absolute inset-y-0 left-0 bg-accent pointer-events-none" style={{ width: `${(c.count / max) * 100}%`, opacity: intensity * 0.18 }} />
                     <span className="relative block font-mono text-[10px] text-accent">{c.technique.id}</span>
                     <span className="relative block text-[11px] text-ink leading-snug">{c.technique.name}</span>
