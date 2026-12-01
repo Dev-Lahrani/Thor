@@ -226,7 +226,7 @@ into a single live dashboard you can run in 30 seconds:
 
 ## 🚀 Quick start
 
-**Prerequisites:** Node.js 18+, npm
+**Prerequisites:** Node.js 22.19+, npm
 
 ```bash
 git clone https://github.com/Dev-Lahrani/Thor.git
