@@ -42,9 +42,30 @@ const CVE_RE = /\bCVE-\d{4}-\d{4,7}\b/gi;
 const SHA256_RE = /\b[a-f0-9]{64}\b/gi;
 const SHA1_RE = /\b[a-f0-9]{40}\b/gi;
 const MD5_RE = /\b[a-f0-9]{32}\b/gi;
-// Conservative domain matcher: labels + a TLD of 2–24 letters. File-like
-// suffixes are filtered below so "report.pdf" or "app.js" aren't domains.
-const DOMAIN_RE = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}\b/gi;
+// Domains: a single flat character-class scan finds host-like tokens, then
+// each token is validated label by label. The previous nested pattern
+// `(?:label\.)+tld` backtracked quadratically — 320 KB of "x-y.x-y.…" froze
+// the tab for ~40 s (ReDoS). This is linear in the input size.
+// File-like suffixes are filtered below so "report.pdf" or "app.js" aren't domains.
+const HOSTISH_RE = /[a-z0-9][a-z0-9.-]*[a-z0-9]/gi;
+const LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+const TLD_RE = /^[a-z]{2,24}$/i;
+
+/**
+ * The longest valid domain suffix of a host-like token, or null:
+ * "foo..bar.com" -> "bar.com", "-x.evil.io" -> "x.evil.io" (leading junk dropped).
+ */
+export function domainFromToken(token: string): string | null {
+  if (token.length > 253 || !token.includes('.')) return null;
+  const labels = token.split('.');
+  if (!TLD_RE.test(labels[labels.length - 1])) return null;
+  let start = labels.length - 1;
+  while (start > 0 && LABEL_RE.test(labels[start - 1])) start--;
+  return start <= labels.length - 2 ? labels.slice(start).join('.') : null;
+}
+
+/** Inputs beyond this are truncated before extraction so a giant paste can't hang the UI. */
+export const MAX_TRIAGE_INPUT = 1_000_000;
 const NOT_TLDS = new Set([
   'js', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'rs', 'java', 'json', 'yaml', 'yml', 'xml', 'html', 'htm',
   'css', 'md', 'txt', 'log', 'csv', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg', 'gif',
@@ -66,7 +87,7 @@ export function hostFromUrl(url: string): string | null {
 
 /** Extract unique indicators from free text, after re-fanging. */
 export function extractIndicators(input: string): ExtractedIndicator[] {
-  const text = refang(input);
+  const text = refang(input.length > MAX_TRIAGE_INPUT ? input.slice(0, MAX_TRIAGE_INPUT) : input);
   const found = new Map<string, ExtractedIndicator>();
   const add = (kind: ExtractedKind, value: string) => {
     const key = `${kind}:${value}`;
@@ -93,8 +114,10 @@ export function extractIndicators(input: string): ExtractedIndicator[] {
     hashText = hashText.replace(re, ' ');
   }
 
-  for (const m of text.matchAll(DOMAIN_RE)) {
-    const d = m[0].toLowerCase();
+  for (const m of text.matchAll(HOSTISH_RE)) {
+    const found = domainFromToken(m[0]);
+    if (!found) continue;
+    const d = found.toLowerCase();
     const tld = d.slice(d.lastIndexOf('.') + 1);
     if (NOT_TLDS.has(tld)) continue;
     if (urlHosts.has(d)) continue; // already represented by its URL

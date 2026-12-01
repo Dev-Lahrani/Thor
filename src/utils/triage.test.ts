@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { refang, extractIndicators, triage, isPrivateIpv4, triageHitsToIocs } from './triage';
+import { refang, extractIndicators, triage, isPrivateIpv4, triageHitsToIocs, domainFromToken, MAX_TRIAGE_INPUT } from './triage';
 import type { IocIndicator, KevEntry, CveRecord } from '../types';
 
 describe('refang', () => {
@@ -127,5 +127,30 @@ describe('triageHitsToIocs', () => {
       ['phishing-url', 'https://paypa1.com/', 'medium'],
       ['phishing-url', 'https://x.example/a', 'high'],
     ]);
+  });
+});
+
+describe('domain extraction hardening', () => {
+  it('takes the longest valid suffix of a token', () => {
+    expect(domainFromToken('foo..bar.com')).toBe('bar.com');
+    expect(domainFromToken('a.b-.evil.io')).toBe('evil.io');
+    expect(domainFromToken('evil.c0m')).toBeNull();
+    expect(domainFromToken('nodots')).toBeNull();
+    expect(domainFromToken('x'.repeat(300) + '.com')).toBeNull();
+  });
+
+  it('stays linear on adversarial input (ReDoS regression)', () => {
+    const inputs = ['x-y.'.repeat(80_000) + '1', 'a.'.repeat(50_000) + '!', '1.'.repeat(60_000)];
+    for (const input of inputs) {
+      const t = performance.now();
+      extractIndicators(input);
+      // Was 4–42 s with the nested regex; generous budget for slow CI runners
+      expect(performance.now() - t).toBeLessThan(1500);
+    }
+  });
+
+  it('truncates giant pastes', () => {
+    const r = extractIndicators('a'.repeat(MAX_TRIAGE_INPUT) + ' evil.com');
+    expect(r.find(x => x.value === 'evil.com')).toBeUndefined();
   });
 });

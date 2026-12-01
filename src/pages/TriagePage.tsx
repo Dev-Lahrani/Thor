@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScanSearch, Copy, Check, Download, Eraser, FileText, ShieldCheck } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
-import { extractIndicators, triage, triageHitsToIocs, type TriageResult, type Verdict } from '../utils/triage';
+import { extractIndicators, triage, triageHitsToIocs, MAX_TRIAGE_INPUT, type TriageResult, type Verdict } from '../utils/triage';
 import { defang, buildSigmaRules, buildSuricataRules } from '../utils/ioc';
 import { buildCsv } from '../utils/csv';
 import { pivotsFor } from '../utils/pivots';
@@ -134,7 +134,10 @@ export const TriagePage: React.FC = () => {
             className="flex-1 w-full resize-none bg-transparent px-4 py-3 font-mono text-[12px] leading-relaxed text-ink placeholder:text-dim focus:outline-none"
           />
           <div className="px-4 py-2 border-t border-line font-mono text-[10px] text-dim flex justify-between">
-            <span>{text.length.toLocaleString()} chars · {text ? text.split('\n').length : 0} lines</span>
+            <span>
+              {text.length.toLocaleString()} chars · {text ? text.split('\n').length : 0} lines
+              {text.length > MAX_TRIAGE_INPUT && <span className="text-high"> · only the first {MAX_TRIAGE_INPUT.toLocaleString()} analysed</span>}
+            </span>
             <span>{results.length} indicators</span>
           </div>
         </section>
