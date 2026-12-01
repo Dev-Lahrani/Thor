@@ -562,16 +562,33 @@ interface GeoEntry {
 
 const GEO_FAIL_TTL = 60 * 60 * 1000; // 1 hour
 
-function isValidGeoEntry(e: unknown): e is GeoEntry {
-  if (!e || typeof e !== 'object') return false;
-  const g = e as GeoEntry;
-  if (typeof g.fetchedAt !== 'number') return false;
-  if (g.failed) return true;
+function isValidCoord(c: unknown): c is [number, number] {
   return (
-    Array.isArray(g.coordinates) &&
-    g.coordinates.length === 2 &&
-    g.coordinates.every(n => typeof n === 'number' && Number.isFinite(n))
+    Array.isArray(c) &&
+    c.length === 2 &&
+    typeof c[0] === 'number' && Number.isFinite(c[0]) && Math.abs(c[0]) <= 180 &&
+    typeof c[1] === 'number' && Number.isFinite(c[1]) && Math.abs(c[1]) <= 90
   );
+}
+
+/** Rebuild a geo entry from untrusted data (API response or localStorage); null if unusable. */
+export function cleanGeoEntry(e: unknown): GeoEntry | null {
+  if (!e || typeof e !== 'object') return null;
+  const g = e as Record<string, unknown>;
+  const fetchedAt = cleanNumber(g.fetchedAt, 0, 8.64e15, NaN);
+  if (!Number.isFinite(fetchedAt)) return null;
+  if (g.failed === true) return { failed: true, fetchedAt };
+  if (!isValidCoord(g.coordinates)) return null;
+  const country = cleanText(g.country, 2).toUpperCase();
+  const asn = cleanText(g.asn, 16);
+  return {
+    country: /^[A-Z]{2}$/.test(country) ? country : undefined,
+    countryName: cleanText(g.countryName, 80) || undefined,
+    city: cleanText(g.city, 80) || undefined,
+    coordinates: [g.coordinates[0], g.coordinates[1]],
+    asn: /^AS\d{1,10}$/.test(asn) ? asn : undefined,
+    fetchedAt,
+  };
 }
 
 function loadGeoCache(): Record<string, GeoEntry> {
@@ -579,8 +596,11 @@ function loadGeoCache(): Record<string, GeoEntry> {
     const raw: unknown = JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || '{}');
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
     const out: Record<string, GeoEntry> = {};
-    for (const [ip, e] of Object.entries(raw)) {
-      if (isValidGeoEntry(e)) out[ip] = e;
+    for (const [ip, e] of Object.entries(raw).slice(0, GEO_CACHE_MAX_ENTRIES)) {
+      // Keys must be canonical IPv4 (also keeps "__proto__" out of the map)
+      if (normalizeIpv4(ip) !== ip) continue;
+      const clean = cleanGeoEntry(e);
+      if (clean) out[ip] = clean;
     }
     return out;
   } catch {
@@ -627,26 +647,22 @@ export async function geolocateIps(ips: string[]): Promise<Record<string, GeoEnt
       batch.map(async ip => {
         const res = await timedFetch(`${GEO_API}/${encodeURIComponent(ip)}`, GEO_TIMEOUT_MS);
         if (!res.ok) throw new Error(`geo failed for ${ip}`);
-        const data = await res.json();
-        // 0 is a valid coordinate — only reject missing/non-numeric values
-        if (
-          data.success === false ||
-          typeof data.latitude !== 'number' ||
-          typeof data.longitude !== 'number'
-        ) {
-          throw new Error(`no geo data for ${ip}`);
-        }
-        return {
-          ip,
-          geo: {
-            country: data.country_code,
-            countryName: data.country,
-            city: data.city,
-            coordinates: [data.longitude, data.latitude] as [number, number],
-            asn: data.connection?.asn ? `AS${data.connection.asn}` : undefined,
-            fetchedAt: Date.now(),
-          } as GeoEntry,
-        };
+        const data = (await res.json()) as Record<string, unknown> | null;
+        // Third-party response: rebuild it through the same validator as the
+        // cache (types, coordinate ranges — 0 is valid — and capped strings)
+        const conn = data?.connection as { asn?: unknown } | undefined;
+        const geo = data && data.success !== false
+          ? cleanGeoEntry({
+              country: data.country_code,
+              countryName: data.country,
+              city: data.city,
+              coordinates: [data.longitude, data.latitude],
+              asn: typeof conn?.asn === 'number' ? `AS${conn.asn}` : undefined,
+              fetchedAt: Date.now(),
+            })
+          : null;
+        if (!geo) throw new Error(`no geo data for ${ip}`);
+        return { ip, geo };
       })
     );
 
