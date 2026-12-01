@@ -114,3 +114,21 @@ describe('newStackHits', () => {
     expect(hits[0].item.raw).toBe('microsoft');
   });
 });
+
+describe('stack size limits (DoS hardening)', () => {
+  it('caps items and line length', async () => {
+    const { MAX_STACK_ITEMS, MAX_STACK_LINE } = await import('./stack');
+    const items = parseStack(Array.from({ length: 5000 }, (_, i) => `vendor${i}`).join('\n'));
+    expect(items).toHaveLength(MAX_STACK_ITEMS);
+    expect(parseStack('x'.repeat(10_000))[0].raw).toHaveLength(MAX_STACK_LINE);
+  });
+
+  it('matches a capped stack against a large catalog quickly', () => {
+    const catalog = Array.from({ length: 5000 }, (_, i) => kev({ cveID: `CVE-2020-${10000 + i}`, vendorProject: `Vendor ${i}`, product: `Product ${i}` }));
+    const items = parseStack(Array.from({ length: 5000 }, (_, i) => `vendor${i} product`).join('\n'));
+    const t = performance.now();
+    matchStack(items, catalog, []);
+    matchStack(items, catalog, []);
+    expect(performance.now() - t).toBeLessThan(2000);
+  });
+});
