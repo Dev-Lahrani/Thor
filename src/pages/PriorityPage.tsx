@@ -15,6 +15,7 @@ import {
 } from '../utils/ssvc';
 import { buildIcs, downloadIcs } from '../utils/ics';
 import { buildCsv } from '../utils/csv';
+import { attackFor, techniqueUrl, type AttackMapping } from '../utils/attack';
 
 const DECISIONS: Decision[] = ['act', 'attend', 'track*', 'track'];
 
@@ -85,6 +86,40 @@ const DecisionPath: React.FC<{ a: SsvcAssessment }> = ({ a }) => {
         <div className={`font-mono text-lg font-semibold uppercase ${st.text}`}>{DECISION_INFO[a.decision].label}</div>
         <p className="text-[10.5px] text-muted leading-snug mt-1">{DECISION_INFO[a.decision].meaning}</p>
       </div>
+    </div>
+  );
+};
+
+function attackOf(a: SsvcAssessment): AttackMapping {
+  const cwes = a.kev?.cwes ?? (a.cve?.cwe && /^CWE-\d+$/.test(a.cve.cwe) ? [a.cve.cwe] : []);
+  return attackFor({
+    cwes,
+    vector: a.cve?.cvssVector,
+    text: [a.kev?.vulnerabilityName, a.kev?.shortDescription, a.cve?.description].filter(Boolean).join(' '),
+  });
+}
+
+const AttackChips: React.FC<{ a: SsvcAssessment }> = ({ a }) => {
+  const m = attackOf(a);
+  const chips = [m.exploitation, ...m.impacts];
+  return (
+    <div className="flex items-center flex-wrap gap-1.5">
+      <span className="stat-label mr-1">ATT&amp;CK</span>
+      {chips.map((tech, i) => (
+        <React.Fragment key={tech.id}>
+          {i === 1 && <span className="text-dim font-mono text-[10px]">→</span>}
+          <a
+            href={techniqueUrl(tech.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`${tech.tactic}: ${tech.name}`}
+            className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-line2 text-muted hover:text-accent hover:border-accent-soft whitespace-nowrap"
+          >
+            <span className="text-accent">{tech.id}</span> {tech.name}
+          </a>
+        </React.Fragment>
+      ))}
+      {m.inferred && <span className="font-mono text-[9.5px] text-dim">(exploitation inferred)</span>}
     </div>
   );
 };
@@ -316,6 +351,7 @@ export const PriorityPage: React.FC = () => {
                 {isOpen && (
                   <div className="px-4 pb-4 pt-1 bg-surface2 space-y-3">
                     <DecisionPath a={a} />
+                    <AttackChips a={a} />
                     <div className="flex flex-wrap items-start gap-x-6 gap-y-2 text-[11px]">
                       {a.kev && (
                         <p className="text-muted flex-1 min-w-[260px]">

@@ -8,6 +8,7 @@ import { buildSitrep } from '../utils/sitrep';
 import { matchStack, parseStack } from '../utils/stack';
 import { useStackText } from '../hooks/useStack';
 import { KevPulse } from '../components/KevPulse';
+import { AttackMatrix } from '../components/AttackMatrix';
 import { buildPriorityQueue } from '../utils/ssvc';
 
 const LEVEL_STYLE: Record<PressureLevel, { text: string; bg: string; label: string; color: string }> = {
@@ -156,6 +157,8 @@ export const BriefPage: React.FC = () => {
       </section>
 
       <KevPulse kevAll={kevAll} now={lastUpdated ?? undefined} />
+
+      <AttackMatrix kev={kev} now={lastUpdated ?? undefined} />
 
       {/* Since your last visit */}
       <section>
