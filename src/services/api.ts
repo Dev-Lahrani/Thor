@@ -7,6 +7,7 @@
 // ============================================================
 
 import type { EpssScore } from '../utils/ssvc';
+import { cleanDay, cleanNumber, cleanText, cleanTimestamp, isCveId, normalizeIpv4, safeHttpUrl, take } from '../utils/sanitize';
 import type {
   CveRecord,
   KevEntry,
@@ -236,7 +237,9 @@ export async function fetchRecentCves(days = 3, maxResults = 150): Promise<CveRe
 }
 
 export function normalizeNvdCve(item: NvdCveItem): CveRecord | null {
-  const cve = item.cve;
+  const cve = item?.cve;
+  // Trust boundary: NVD data is third-party; reject malformed records outright
+  if (!cve || !isCveId(cve.id)) return null;
   const metrics = cve.metrics || {};
 
   // Prefer CVSS v3.1, then v3.0, then v2
@@ -268,38 +271,49 @@ export function normalizeNvdCve(item: NvdCveItem): CveRecord | null {
   } else {
     return null; // No CVSS data — skip
   }
+  cvssScore = cleanNumber(cvssScore, 0, 10, 0);
+  cvssVector = /^[A-Za-z0-9:/.]{0,200}$/.test(String(cvssVector ?? '')) ? String(cvssVector ?? '') : '';
+  if (typeof attackVector !== 'string') attackVector = undefined;
 
   const description =
-    cve.descriptions?.find(d => d.lang === 'en')?.value || 'No description available.';
+    cleanText(take<{ lang?: string; value?: unknown }>(cve.descriptions, 20).find(d => d?.lang === 'en')?.value, 4000) ||
+    'No description available.';
 
   // Extract vendors from CPE criteria
   const vendors = new Set<string>();
-  cve.configurations?.forEach(conf =>
-    conf.nodes?.forEach(node =>
-      node.cpeMatch?.forEach(cpe => {
+  take<{ nodes?: unknown }>(cve.configurations, 50).forEach(conf =>
+    take<{ cpeMatch?: unknown }>(conf?.nodes, 200).forEach(node =>
+      take<{ criteria?: unknown }>(node?.cpeMatch, 500).forEach(cpe => {
+        if (typeof cpe?.criteria !== 'string') return;
         const parts = cpe.criteria.split(':');
         if (parts.length > 3) {
-          vendors.add(parts[3].replace(/_/g, ' '));
+          const v = cleanText(parts[3].replace(/_/g, ' '), 80);
+          if (v) vendors.add(v);
         }
       })
     )
   );
+  const cwe = cleanText(cve.weaknesses?.[0]?.description?.[0]?.value, 40);
 
   return {
     id: cve.id,
     title: `${cve.id} — ${vendors.size > 0 ? [...vendors].slice(0, 2).map(v => v.charAt(0).toUpperCase() + v.slice(1)).join(', ') : 'Vulnerability'}`,
     description,
-    published: cve.published,
-    lastModified: cve.lastModified,
+    published: cleanTimestamp(cve.published),
+    lastModified: cleanTimestamp(cve.lastModified),
     cvssScore,
     cvssVector,
     severity,
     attackVector,
     cisaExploitPoc: Boolean(cve.cisaExploitAdd),
-    references: (cve.references || []).map(r => r.url).slice(0, 5),
+    // Only http(s) links survive — references become <a href> in the UI
+    references: take<{ url?: unknown }>(cve.references, 50)
+      .map(r => safeHttpUrl(r?.url))
+      .filter((u): u is string => u !== null)
+      .slice(0, 5),
     vendors: [...vendors].slice(0, 6),
-    cwe: cve.weaknesses?.[0]?.description?.[0]?.value,
-    sourceIdentifier: cve.sourceIdentifier,
+    cwe: cwe || undefined,
+    sourceIdentifier: cleanText(cve.sourceIdentifier, 120) || undefined,
   };
 }
 
@@ -338,22 +352,25 @@ export async function fetchKevCatalog(): Promise<KevEntry[]> {
     const catalog = await relayFetch<KevCatalog>(KEV_FEED, parse, '/feeds/kev');
     if (!catalog) throw new Error('KEV feed unavailable');
 
-    return catalog.vulnerabilities
-      .filter(v => v && typeof v.cveID === 'string')
-      .sort((a, b) => new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime())
+    // Trust boundary: this feed may come through a public relay. Every field
+    // is type-checked, length-capped and control-character free; entries
+    // without a valid CVE id or date are dropped.
+    return take<KevCatalog['vulnerabilities'][number]>(catalog.vulnerabilities, 20_000)
+      .filter(v => v && isCveId(v.cveID) && cleanDay(v.dateAdded))
       .map(v => ({
         cveID: v.cveID,
-        vendorProject: v.vendorProject,
-        product: v.product,
-        vulnerabilityName: v.vulnerabilityName,
-        dateAdded: v.dateAdded,
-        shortDescription: v.shortDescription,
-        requiredAction: v.requiredAction,
-        dueDate: v.dueDate,
+        vendorProject: cleanText(v.vendorProject, 120) || 'Unknown',
+        product: cleanText(v.product, 160) || 'Unknown',
+        vulnerabilityName: cleanText(v.vulnerabilityName, 300),
+        dateAdded: cleanDay(v.dateAdded),
+        shortDescription: cleanText(v.shortDescription, 2000),
+        requiredAction: cleanText(v.requiredAction, 1000),
+        dueDate: cleanDay(v.dueDate),
         knownRansomwareCampaignUse: (v.knownRansomwareCampaignUse === 'Known' ? 'Known' : 'Unknown') as 'Known' | 'Unknown',
-        notes: v.notes,
+        notes: cleanText(v.notes, 2000) || undefined,
         cwes: normalizeKevCwes(v.cwes),
-      }));
+      }))
+      .sort((a, b) => b.dateAdded.localeCompare(a.dateAdded));
   });
 }
 
@@ -381,25 +398,30 @@ export async function fetchC2Ips(): Promise<IocIndicator[]> {
 
     // Stable IDs (no array index) so reordering doesn't look like new events
     const seen = new Set<string>();
-    return entries
-      .filter(e => e && typeof e.ip_address === 'string' && e.ip_address)
-      .filter(e => {
-        const key = `${e.ip_address}-${e.port}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .map(e => ({
-        id: `feodo-${e.ip_address}-${e.port}`,
+    // Trust boundary (may come through a relay): IPs must be valid IPv4,
+    // text is cleaned, the list is bounded.
+    const out: IocIndicator[] = [];
+    for (const e of take<FeodoEntry>(entries, 10_000)) {
+      const ip = normalizeIpv4(e?.ip_address);
+      if (!ip) continue;
+      const port = cleanNumber(e.port, 0, 65535, 0);
+      const key = `${ip}-${port}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const country = cleanText(e.country, 2).toUpperCase();
+      out.push({
+        id: `feodo-${key}`,
         type: 'c2-ip' as const,
-        value: e.ip_address,
-        threat: e.malware || 'Botnet C2',
+        value: ip,
+        threat: cleanText(e.malware, 60) || 'Botnet C2',
         source: 'Feodo' as ThreatSource,
-        country: e.country,
-        firstSeen: e.first_seen,
-        lastSeen: e.last_online,
+        country: /^[A-Z]{2}$/.test(country) ? country : undefined,
+        firstSeen: cleanTimestamp(e.first_seen) || undefined,
+        lastSeen: cleanTimestamp(e.last_online) || undefined,
         confidence: 'high' as const,
-      }));
+      });
+    }
+    return out;
   });
 }
 
@@ -436,19 +458,26 @@ export async function fetchAttackerIps(): Promise<IocIndicator[]> {
     // Guard against unexpected response shapes — a blind cast would produce
     // garbage rows with no error.
     if (!isDshieldSourceArray(raw)) throw new Error('DShield: unexpected response shape');
-    return raw
-      .filter(s => s.source)
-      .map(s => ({
-        id: `dshield-${s.source}`,
+    const out: IocIndicator[] = [];
+    const seen = new Set<string>();
+    for (const s of raw.slice(0, 1000)) {
+      // DShield has historically zero-padded octets; normalise, drop non-IPs
+      const ip = normalizeIpv4(s.source);
+      if (!ip || seen.has(ip)) continue;
+      seen.add(ip);
+      out.push({
+        id: `dshield-${ip}`,
         type: 'attacker-ip' as const,
-        value: s.source,
+        value: ip,
         threat: 'Network attack source',
         source: 'DShield' as ThreatSource,
-        firstSeen: s.firstseen,
-        lastSeen: s.lastseen,
+        firstSeen: cleanTimestamp(s.firstseen) || undefined,
+        lastSeen: cleanTimestamp(s.lastseen) || undefined,
         confidence: 'high' as const,
-        eventCount: s.reports,
-      }));
+        eventCount: cleanNumber(s.reports, 0, 1e12, 0),
+      });
+    }
+    return out;
   });
 }
 
@@ -462,9 +491,10 @@ export async function fetchPhishingUrls(limit = 40): Promise<IocIndicator[]> {
     if (!res.ok) throw new Error(`OpenPhish HTTP ${res.status}`);
     const text = await res.text();
     return text
+      .slice(0, 5_000_000)
       .split('\n')
-      .map(l => l.trim())
-      .filter(l => l.startsWith('http'))
+      .map(l => safeHttpUrl(l.trim()))
+      .filter((u): u is string => u !== null)
       .slice(0, limit)
       .map((url, i) => ({
         id: `openphish-${i}`,
@@ -495,17 +525,20 @@ export async function fetchBreaches(): Promise<BreachRecord[]> {
       }> = json;
 
       return data
+        .slice(0, 5000)
+        .filter(b => b && typeof b.Name === 'string' && b.Name)
         .map(b => ({
-          name: b.Name,
-          title: b.Title,
-          domain: b.Domain,
-          breachDate: b.BreachDate,
-          addedDate: b.AddedDate,
-          pwnCount: b.PwnCount,
-          description: (b.Description ?? '').replace(/<[^>]*>/g, ''),
-          dataClasses: b.DataClasses || [],
-          isVerified: b.IsVerified ?? false,
-          isSensitive: b.IsSensitive ?? false,
+          name: cleanText(b.Name, 120),
+          title: cleanText(b.Title, 200) || cleanText(b.Name, 120),
+          domain: cleanText(b.Domain, 253),
+          breachDate: cleanDay(b.BreachDate),
+          addedDate: cleanTimestamp(b.AddedDate),
+          pwnCount: cleanNumber(b.PwnCount, 0, 1e12, 0),
+          // HTML is stripped and the result rendered as text, never as markup
+          description: cleanText(typeof b.Description === 'string' ? b.Description.replace(/<[^>]*>/g, '') : '', 4000),
+          dataClasses: take<unknown>(b.DataClasses, 100).map(c => cleanText(c, 80)).filter(Boolean),
+          isVerified: b.IsVerified === true,
+          isSensitive: b.IsSensitive === true,
         }))
         .sort((a, b) => new Date(b.addedDate).getTime() - new Date(a.addedDate).getTime());
     }
