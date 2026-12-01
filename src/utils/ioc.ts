@@ -119,7 +119,8 @@ export function buildStixBundle(
 
 /** YAML single-quoted scalar. */
 function yq(value: string): string {
-  return `'${value.replace(/'/g, "''")}'`;
+  // Single-line, single-quoted YAML scalar: no newline can open a new key
+  return `'${value.replace(/[\r\n\u2028\u2029]+/g, ' ').replace(/'/g, "''")}'`;
 }
 
 interface SigmaSpec {

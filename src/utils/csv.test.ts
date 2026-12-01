@@ -54,3 +54,13 @@ describe('buildCsv', () => {
     expect(buildCsv([], [])).toBe('');
   });
 });
+
+describe('formula injection hardening', () => {
+  it('neutralises formulas hidden behind whitespace, controls or full-width signs', () => {
+    expect(csvCell(' =HYPERLINK("http://evil","x")')).toBe(`"' =HYPERLINK(""http://evil"",""x"")"`);
+    expect(csvCell('\n+cmd')).toBe(`"'\n+cmd"`);
+    expect(csvCell('＝1+1')).toBe(`"'＝1+1"`);
+    expect(csvCell('-2')).toBe(`"'-2"`);
+    expect(csvCell('safe text = fine')).toBe('"safe text = fine"');
+  });
+});

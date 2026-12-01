@@ -32,9 +32,20 @@ function utcStamp(d: Date): string {
   return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 }
 
-function md(text: string): string {
-  // Keep feed text from breaking Markdown tables / formatting
-  return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+/**
+ * Make untrusted text inert inside Markdown. Feed fields and shared stack
+ * lines are third-party: without this, "[Patch now](https://evil)" or
+ * "<img src=x onerror=…>" in a vendor/product name becomes a live link or
+ * HTML wherever the SITREP is pasted (GitHub, Jira, Slack, Teams), and a
+ * newline or `|` breaks out of the table. Mass-mention keywords are defused
+ * so a pasted report can't page a whole Slack channel.
+ */
+export function md(text: string): string {
+  return text
+    .replace(/[\r\n\u2028\u2029]+/g, ' ')
+    .replace(/[\\`*_{}[\]()<>#!|~]/g, ch => `\\${ch}`)
+    .replace(/@(here|channel|everyone)\b/gi, '@\u200b$1')
+    .trim();
 }
 
 export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack, priority, resolved = 0 }: SitrepInput): string {
@@ -60,9 +71,9 @@ export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack, prior
   if (stack && stack.length) {
     out.push(
       actNow.length
-        ? `- **Your stack: ${actNow.length} item(s) need action now** — ${actNow.map(m => m.item.raw).join(', ')}.`
+        ? `- **Your stack: ${actNow.length} item(s) need action now** — ${md(actNow.map(m => m.item.raw).join(', '))}.`
         : exposed.length
-          ? `- Your stack: ${exposed.length} item(s) exposed to recent exploitation or critical CVEs — ${exposed.map(m => m.item.raw).join(', ')}.`
+          ? `- Your stack: ${exposed.length} item(s) exposed to recent exploitation or critical CVEs — ${md(exposed.map(m => m.item.raw).join(', '))}.`
           : `- Your stack (${stack.length} items): no recent exploitation found.`,
     );
   }
@@ -127,7 +138,7 @@ export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack, prior
     out.push('## Critical CVEs (last 3 days)');
     for (const c of crit.slice(0, 8)) {
       const vendor = c.vendors.length ? ` — ${md(c.vendors.slice(0, 2).join(', '))}` : '';
-      out.push(`- **${c.id}** CVSS ${c.cvssScore.toFixed(1)}${vendor}: ${md(c.description).slice(0, 160)}${c.description.length > 160 ? '…' : ''}`);
+      out.push(`- **${c.id}** CVSS ${c.cvssScore.toFixed(1)}${vendor}: ${md(c.description.slice(0, 160))}${c.description.length > 160 ? '…' : ''}`);
     }
     out.push('');
   }

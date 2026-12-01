@@ -60,3 +60,21 @@ describe('buildSitrep', () => {
     expect(md).toContain('Since last brief: +1 KEV, +0 CVEs, +0 / -1 C2.');
   });
 });
+
+describe('md (Markdown neutralisation)', () => {
+  it('makes links, HTML, tables and mentions inert', async () => {
+    const { md } = await import('./sitrep');
+    expect(md('[Patch now](https://evil.example)')).toBe('\\[Patch now\\]\\(https://evil.example\\)');
+    expect(md('<img src=x onerror=alert(1)>')).toBe('\\<img src=x onerror=alert\\(1\\)\\>');
+    expect(md('a|b\nc')).toBe('a\\|b c');
+    expect(md('ping @channel now')).toBe('ping @​channel now');
+    expect(md('`code` *bold* _it_')).toBe('\\`code\\` \\*bold\\* \\_it\\_');
+  });
+
+  it('escapes hostile vendor names inside the report', () => {
+    const evilKev = [{ ...kev[0], vendorProject: '[Click](https://evil.example)', product: '<script>' }] as KevEntry[];
+    const out = buildSitrep({ now, pressure: computePressure({ kev: evilKev, cves: [], iocs: [], now }), kev: evilKev, cves: [], iocs: [] });
+    expect(out).not.toContain('](https://evil.example)');
+    expect(out).not.toContain('<script>');
+  });
+});
