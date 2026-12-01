@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.0] - 2026-12-01
+
+### Security
+- **ReDoS in Triage** — the domain-extraction regex backtracked
+  quadratically (320 KB of crafted text froze the tab for ~42 s). Replaced
+  with a linear tokenizer; analysed input capped at 1 MB.
+- **Feed trust boundary** — every feed (KEV and Feodo can come through a
+  public relay) is schema-validated: strict CVE ids and dates, canonical
+  IPv4, http(s)-only URLs, single-line capped text, bounded arrays. Before,
+  a tampered feed could crash the app, inject lines into `.ics`/SITREP/rule
+  exports, or plant `javascript:` links via NVD references.
+- **Export injection** — SITREP Markdown escaping (links, HTML, tables,
+  @channel), CSV formula guard extended (leading whitespace, full-width
+  signs), CR/LF guard for `.ics`, single-line YAML scalars for Sigma.
+- **Prototype keys** — own-property lookups for infocon status, remediation
+  status and EPSS ids; settings rebuilt from allow-listed keys.
+- **Content-Security-Policy** for production builds (no inline/remote
+  script, explicit connect-src allow-list) and `referrer: no-referrer`;
+  `public/_headers` for frame-ancestors, nosniff, Permissions-Policy, COOP,
+  HSTS.
+- **Supply chain** — world map data vendored (was a floating-version CDN
+  fetch); vitest 5.1.2 fixes dev-tooling advisories (0 vulnerabilities);
+  CI read-only token, SHA-pinned actions, `npm ci --ignore-scripts`, audit
+  gates; Dependabot.
+
 ## [3.4.0] - 2026-12-01
 
 ### Added
