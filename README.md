@@ -226,7 +226,7 @@ into a single live dashboard you can run in 30 seconds:
 
 ## 🚀 Quick start
 
-**Prerequisites:** Node.js 22.19+, npm
+**Prerequisites:** Node.js 22.22+, npm
 
 ```bash
 git clone https://github.com/Dev-Lahrani/Thor.git
@@ -348,7 +348,7 @@ Deeper dives live in [`docs/`](docs/): [architecture](docs/architecture.md),
 |------------|---------|
 | **React 19** | UI framework |
 | **TypeScript** (strict) | Type safety |
-| **Vite (Rolldown)** | Build tool |
+| **Vite 8 (Rolldown)** | Build tool |
 | **Tailwind CSS v4** | Styling |
 | **Three.js** + @react-three/fiber | 3D globe |
 | **Recharts** | Data visualization |

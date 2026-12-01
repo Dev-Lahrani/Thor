@@ -38,16 +38,19 @@ header, or `localStorage.removeItem('thor_geo_cache_v1')` for geo data.
 
 ## Build & tooling
 
-### `npm install` fails on the `vite` override
+### `npm ci` refuses to run or fails on the engine check
 
-Thor pins Vite to the rolldown build (`"vite": "npm:rolldown-vite@7.2.5"`).
-This requires npm ≥ 9 or a resolver that understands npm alias overrides.
+Thor uses Vite 8 (Rolldown-based) and jsdom 31 and declares
+`"engines": { "node": ">=22.22.2" }` with `engine-strict` in `.npmrc`.
+Upgrade Node (22.22+ LTS or newer), then:
 
 ```bash
-npm install -g npm@latest
-rm -rf node_modules package-lock.json
-npm install
+rm -rf node_modules
+npm ci
 ```
+
+Install scripts are disabled on purpose (`ignore-scripts=true` in `.npmrc`);
+the toolchain ships prebuilt platform packages and needs none.
 
 ### `npm run build` fails with a TypeScript error
 
