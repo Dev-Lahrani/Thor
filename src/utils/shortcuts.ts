@@ -29,6 +29,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { keys: ['6'], label: 'Stack watch', action: { type: 'navigate', to: '/stack' } },
   { keys: ['7'], label: 'Brief (pressure index & SITREP)', action: { type: 'navigate', to: '/brief' } },
   { keys: ['8'], label: 'Priority (SSVC decisions)', action: { type: 'navigate', to: '/priority' } },
+  { keys: ['9'], label: 'Vendors (exploitation scorecards)', action: { type: 'navigate', to: '/vendors' } },
   { keys: ['Ctrl+K'], label: 'Command palette — search everything', action: { type: 'palette' } },
   { keys: ['/'], label: 'Focus search / filter', action: { type: 'focus-search' } },
   { keys: ['r'], label: 'Refresh feeds', action: { type: 'refresh' } },

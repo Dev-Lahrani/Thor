@@ -13,6 +13,7 @@ import {
   Layers,
   Gauge,
   Crosshair,
+  Building2,
 } from 'lucide-react';
 import type { ThreatEvent } from '../types';
 import { useThreat } from '../context/ThreatContext';
@@ -39,6 +40,7 @@ const NAV_ITEMS = [
   { to: '/stack', label: 'Stack', icon: Layers },
   { to: '/brief', label: 'Brief', icon: Gauge },
   { to: '/priority', label: 'Priority', icon: Crosshair },
+  { to: '/vendors', label: 'Vendors', icon: Building2 },
 ];
 
 export const Header: React.FC<HeaderProps> = ({

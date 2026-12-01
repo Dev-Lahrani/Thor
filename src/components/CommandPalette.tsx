@@ -24,7 +24,8 @@ const PAGES: Array<{ to: string; label: string; hint: string; keywords: string }
   { to: '/triage', label: 'Triage', hint: 'Paste text, match indicators', keywords: 'paste logs extract 5' },
   { to: '/stack', label: 'Stack Watch', hint: 'What you run vs. what is exploited', keywords: 'inventory assets 6' },
   { to: '/brief', label: 'Brief', hint: 'Pressure index & SITREP', keywords: 'sitrep report pressure 7' },
-  { to: '/priority', label: 'Priority', hint: 'SSVC patch queue', keywords: 'ssvc epss patch queue act attend 8' },
+  { to: '/priority', label: 'Priority', hint: 'SSVC patch queue', keywords: 'ssvc epss patch queue act attend remediation 8' },
+  { to: '/vendors', label: 'Vendors', hint: 'Who keeps getting exploited', keywords: 'scorecard leaderboard trend 9' },
 ];
 
 const GROUP_ICON: Record<PaletteEntry['group'], LucideIcon> = {
