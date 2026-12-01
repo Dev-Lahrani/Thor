@@ -201,7 +201,8 @@ export interface KevCatalog {
     dueDate: string;
     knownRansomwareCampaignUse?: string;
     notes?: string;
-    cwes?: Array<{ cweID: string }>;
+    /** The live feed sends plain strings ("CWE-20"); older snapshots used objects */
+    cwes?: Array<string | { cweID?: string }>;
   }>;
 }
 

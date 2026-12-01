@@ -314,6 +314,15 @@ const KEV_MAX_AGE_DAYS = 180;
  * triage and stack watch must recognise e.g. a 2021 Log4Shell entry even
  * though the dashboard views only show recent additions.
  */
+/** KEV `cwes` arrive as strings in the live feed (objects in older dumps); keep valid ids only. */
+export function normalizeKevCwes(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const ids = raw
+    .map(c => (typeof c === 'string' ? c : (c as { cweID?: unknown })?.cweID))
+    .filter((c): c is string => typeof c === 'string' && /^CWE-\d+$/.test(c));
+  return ids.length ? ids : undefined;
+}
+
 export async function fetchKevCatalog(): Promise<KevEntry[]> {
   return cached('kev', 30 * 60 * 1000, async () => {
     const parse = (raw: unknown): KevCatalog | null => {
@@ -343,7 +352,7 @@ export async function fetchKevCatalog(): Promise<KevEntry[]> {
         dueDate: v.dueDate,
         knownRansomwareCampaignUse: (v.knownRansomwareCampaignUse === 'Known' ? 'Known' : 'Unknown') as 'Known' | 'Unknown',
         notes: v.notes,
-        cwes: v.cwes?.map(c => c.cweID),
+        cwes: normalizeKevCwes(v.cwes),
       }));
   });
 }

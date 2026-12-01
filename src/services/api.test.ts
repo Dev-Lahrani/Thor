@@ -107,7 +107,7 @@ describe('normalizeNvdCve', () => {
 });
 
 import { vi, beforeEach, afterEach } from 'vitest';
-import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips, fetchEpss, parseEpssResponse } from './api';
+import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips, fetchEpss, parseEpssResponse, normalizeKevCwes } from './api';
 
 describe('scatterCoordinates', () => {
   it('is deterministic and within bounds', () => {
@@ -223,5 +223,14 @@ describe('EPSS', () => {
   it('is best-effort when the API fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')));
     await expect(fetchEpss(['CVE-2024-1'])).resolves.toEqual({});
+  });
+});
+
+describe('normalizeKevCwes', () => {
+  it('accepts the live string form and the legacy object form', () => {
+    expect(normalizeKevCwes(['CWE-20', 'CWE-78'])).toEqual(['CWE-20', 'CWE-78']);
+    expect(normalizeKevCwes([{ cweID: 'CWE-22' }, { cweID: 5 }, 'NVD-CWE-noinfo'])).toEqual(['CWE-22']);
+    expect(normalizeKevCwes(undefined)).toBeUndefined();
+    expect(normalizeKevCwes([])).toBeUndefined();
   });
 });
