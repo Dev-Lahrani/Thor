@@ -326,3 +326,25 @@ describe('cleanGeoEntry', () => {
     expect(cleanGeoEntry({ coordinates: [1, 1], fetchedAt: 1, asn: 'AS1"><x' })?.asn).toBeUndefined();
   });
 });
+
+describe('relay opt-out', () => {
+  beforeEach(() => clearFeedCache());
+  afterEach(() => { vi.unstubAllGlobals(); localStorage.removeItem('thor_settings_v1'); });
+
+  it('never calls the public relay when allowRelay is false', async () => {
+    localStorage.setItem('thor_settings_v1', JSON.stringify({ allowRelay: false }));
+    const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchC2Ips()).rejects.toThrow();
+    const urls = fetchMock.mock.calls.map(c => String(c[0]));
+    expect(urls.some(u => u.includes('r.jina.ai'))).toBe(false);
+    expect(urls).toContain('/feeds/feodo');
+  });
+
+  it('uses the relay by default', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchC2Ips()).rejects.toThrow();
+    expect(fetchMock.mock.calls.some(c => String(c[0]).includes('r.jina.ai'))).toBe(true);
+  });
+});

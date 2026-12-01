@@ -39,6 +39,8 @@ export interface UserSettings {
   autoRefresh: boolean;
   refreshInterval: number; // seconds
   minSeverityNotification: SeverityLevel;
+  /** Allow the public CORS relay for feeds without CORS headers (KEV, Feodo) */
+  allowRelay: boolean;
 }
 
 const SETTINGS_STORAGE_KEY = 'thor_settings_v1';
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   autoRefresh: true,
   refreshInterval: 300,
   minSeverityNotification: 'high',
+  allowRelay: true,
 };
 
 function loadSettings(): UserSettings {
@@ -67,6 +70,7 @@ function loadSettings(): UserSettings {
       notificationsEnabled: bool('notificationsEnabled'),
       soundEnabled: bool('soundEnabled'),
       autoRefresh: bool('autoRefresh'),
+      allowRelay: bool('allowRelay'),
       refreshInterval: Number(parsed.refreshInterval),
       minSeverityNotification: parsed.minSeverityNotification as SeverityLevel,
     };

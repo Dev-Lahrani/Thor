@@ -10,6 +10,7 @@ import {
   HardDriveUpload,
 } from 'lucide-react';
 import { buildWorkspace, parseWorkspace } from '../utils/workspace';
+import { clearFeedCache } from '../services/api';
 import type { SeverityLevel } from '../types';
 import type { UserSettings } from '../context/ThreatContext';
 
@@ -162,6 +163,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+
+          {/* Privacy: third-party relay */}
+          <div className="px-5 pb-5">
+            <label className="stat-label mb-2 block">Privacy</label>
+            <div className="flex items-start justify-between gap-4 p-3.5 bg-surface2 rounded border border-line">
+              <div className="min-w-0">
+                <div className="text-sm text-ink">Use public CORS relay</div>
+                <p className="text-[11px] text-dim mt-0.5 leading-snug">
+                  CISA KEV and Feodo send no CORS headers. Without a same-origin proxy, Thor fetches them via r.jina.ai, which sees
+                  those requests and could alter the data (it is validated, but not authenticated). Off = never use the relay; those
+                  feeds then load only via a same-origin proxy or a direct fetch, and show as unavailable otherwise.
+                </p>
+              </div>
+              <button
+                role="switch"
+                aria-checked={settings.allowRelay}
+                aria-label="Use public CORS relay"
+                onClick={() => { onUpdateSettings({ allowRelay: !settings.allowRelay }); clearFeedCache(); }}
+                className={`w-12 h-6 shrink-0 rounded-full transition-colors relative ${settings.allowRelay ? 'bg-accent' : 'bg-line2'}`}
+              >
+                <div className={`absolute top-1 w-4 h-4 rounded-full bg-ink transition-transform ${settings.allowRelay ? 'left-7' : 'left-1'}`} />
+              </button>
             </div>
           </div>
 

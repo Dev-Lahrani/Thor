@@ -75,7 +75,8 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 To keep feed requests away from the public relay entirely, serve Thor behind
 the same-origin `/feeds/kev` and `/feeds/feodo` proxies (as `vite preview`
-does) — the app tries those first.
+does) — the app tries those first — and/or switch off **Settings → Privacy →
+Use public CORS relay**, after which Thor never contacts the relay.
 
 ## What to expect
 

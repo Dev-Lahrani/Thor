@@ -121,6 +121,19 @@ export function scatterCoordinates(id: string): [number, number] {
  * Fetch through a CORS relay with graceful fallback to direct fetch.
  * Used for feeds that don't send access-control-allow-origin.
  */
+/**
+ * Whether the analyst allows the public CORS relay (Settings → Privacy).
+ * Read from storage at call time so the services layer needs no React state.
+ */
+export function relayAllowed(): boolean {
+  try {
+    const s = JSON.parse(localStorage.getItem('thor_settings_v1') || '{}') as { allowRelay?: unknown };
+    return s?.allowRelay !== false;
+  } catch {
+    return true;
+  }
+}
+
 async function relayFetch<T>(
   url: string,
   validate: (raw: unknown) => T | null,
@@ -140,8 +153,8 @@ async function relayFetch<T>(
     }
   }
 
-  // Try relay first (feed lacks CORS headers)
-  try {
+  // Try relay first (feed lacks CORS headers) — unless the analyst opted out
+  if (relayAllowed()) try {
     const res = await timedFetch(CORS_RELAY + url);
     if (res.ok) {
       const text = await res.text();
