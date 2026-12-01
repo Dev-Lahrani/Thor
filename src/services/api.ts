@@ -260,9 +260,10 @@ export function normalizeNvdCve(item: NvdCveItem): CveRecord | null {
   const v30 = metrics.cvssMetricV30?.[0];
   const v2 = metrics.cvssMetricV2?.[0];
 
-  let cvssScore = 0;
-  let cvssVector = '';
-  let severity: SeverityLevel = 'medium';
+  // Assigned in every branch below (the last one returns early)
+  let cvssScore: number;
+  let cvssVector: string;
+  let severity: SeverityLevel;
   let attackVector: string | undefined;
 
   if (v31) {

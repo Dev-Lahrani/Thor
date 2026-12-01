@@ -20,4 +20,10 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // The entry point mounts the app and is never a Fast Refresh boundary;
+    // its lazy() route components don't need to live in exporting modules.
+    files: ['src/main.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])
