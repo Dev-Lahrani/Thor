@@ -44,6 +44,10 @@ const CSP = [
     'https://api.first.org',
   ].join(' '),
   "object-src 'none'",
+  // DOM XSS sinks (innerHTML, eval, script src…) refuse plain strings. Thor
+  // never uses them, so no policy is defined: any future use fails closed.
+  "require-trusted-types-for 'script'",
+  "trusted-types 'none'",
   "base-uri 'none'",
   "form-action 'none'",
   "worker-src 'none'",
