@@ -11,7 +11,7 @@ style interface. No API keys. No accounts. No telemetry.
 [![CI](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Tests](https://img.shields.io/badge/tests-134%20passing-success)](#-development)
+[![Tests](https://img.shields.io/badge/tests-175%20passing-success)](#-development)
 [![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
@@ -40,8 +40,16 @@ into a single live dashboard you can run in 30 seconds:
   [SSVC](https://www.cisa.gov/stakeholder-specific-vulnerability-categorization-ssvc)
   decision — **Act / Attend / Track\* / Track** — from exploitation (KEV, FIRST
   EPSS), automatability, technical impact and *whether it's in your stack*,
-  with the whole decision path drawn out so you can defend it.
-
+  with the whole decision path drawn out so you can defend it — then track
+  each one to *patched / mitigated / accepted* with notes.
+- **Finds your detection gaps.** Every exploited CVE is mapped to MITRE
+  ATT&CK; mark what your detections cover and Thor shows which techniques
+  live exploitation is hitting that you'd never see.
+- **Catches the phish nobody listed yet.** Triage flags look-alike domains
+  (`m1crosoft`, `paypa1`, `paypal-secure-login`), DGA beacons and punycode —
+  offline — and turns the hits into Sigma or Suricata rules in one click.
+- **Sees it coming.** EPSS movers highlight CVEs whose exploitation odds just
+  jumped, before they land in KEV.
 - **It's about *you*, not just the internet.** Declare your stack once and Thor
   tells you which of your products are being exploited right now, how late
   you are on CISA's deadlines, and pings you when a new one lands.
@@ -66,9 +74,13 @@ into a single live dashboard you can run in 30 seconds:
 |---|
 | ![Brief page](docs/screenshots/brief.png) |
 
-| Command palette (Ctrl/⌘+K) |
+| ATT&CK matrix of live exploitation, with your detection gaps |
 |---|
-| ![Command palette](docs/screenshots/palette.png) |
+| ![ATT&CK matrix](docs/screenshots/attack.png) |
+
+| Vendors — who keeps getting exploited | Command palette (Ctrl/⌘+K) |
+|---|---|
+| ![Vendor scorecards](docs/screenshots/vendors.png) | ![Command palette](docs/screenshots/palette.png) |
 
 | Stack Watch | Triage |
 |---|---|
@@ -98,7 +110,19 @@ into a single live dashboard you can run in 30 seconds:
 - **EPSS** — FIRST exploit-probability for every row, with percentile
 - **Deadlines → calendar** — upcoming Act/Attend KEV due dates as an `.ics` file
   with a reminder the day before; CSV export of the queue
+- **Remediation tracker** — per-CVE status (Investigating, Patching, Patched,
+  Mitigated, Risk accepted, Not affected) and notes; resolved items leave the
+  queue, the Act badge, the calendar and the SITREP
+- **ATT&CK chips** — the exploitation → impact techniques for every CVE
+- **EPSS movers** — CVEs whose EPSS rose since the previous day, flagged above
+  the queue and in the EPSS column
 - "Act" count badge on the tab, visible from every page
+
+### 🏢 Vendors (`/vendors`)
+- Every CISA KEV entry rolled up per vendor: 12-month / 90-day / all-time
+  counts, a 24-month sparkline, trend vs. the prior 90 days, ransomware share
+- Sort by volume, acceleration or ransomware; expand for the product breakdown
+  and latest entries; your stack's vendors are marked
 
 ### 🧭 Brief (`/brief`)
 - **Threat Pressure Index** — 0–100 from five saturating factors (new KEV in 7d,
@@ -112,6 +136,10 @@ into a single live dashboard you can run in 30 seconds:
 - **KEV pulse** — a year of CISA KEV additions as a calendar heatmap
   (ransomware-linked days outlined), click a day to list it; busiest day,
   longest quiet run and the weekday profile alongside
+- **ATT&CK matrix** — what the last 90 days of exploitation hand attackers,
+  tactic by tactic; **My coverage** mode marks the techniques your detections
+  cover and reports weighted coverage and the biggest gap
+- **Print / PDF** — an ink-friendly printable brief
 
 ### 🧱 Stack Watch (`/stack`)
 - List what you run (`fortinet fortios`, `citrix`, `microsoft exchange`…) or use
@@ -119,7 +147,11 @@ into a single live dashboard you can run in 30 seconds:
 - Each item ranked *Act now / Exposed / History / Quiet* with overdue and
   ransomware counts; expand for the matching KEVs and new CVEs
 - **Stack alerts** — in-app (and optional desktop) notification when a new KEV
-  hits your stack; an *act now* badge on the nav from any page
+  hits your stack, plus **deadline reminders** two days before an unresolved
+  item's due date; an *act now* badge on the nav from any page
+- **Share link** — send your stack to a teammate in the URL fragment (never
+  sent to a server); they get a merge / replace prompt
+- **Deadlines → calendar** (`.ics`)
 - Stored only in your browser
 
 ### 🔬 Triage (`/triage`)
@@ -128,7 +160,12 @@ into a single live dashboard you can run in 30 seconds:
 - Verdicts: **malicious** (Feodo C2, OpenPhish URL), **exploited** (CISA KEV),
   **suspicious** (DShield attacker, phishing host), **known CVE**, **internal**
   (RFC1918/CGNAT/loopback), **no match**
-- Copy hits (defanged) or download a CSV report; nothing pasted leaves the browser
+- **Offline heuristics** for hosts the feeds don't know: look-alike /
+  typosquat / combo-squat brand domains, punycode, and DGA-style names
+- **Pivots** — one-click AbuseIPDB, GreyNoise, Shodan, urlscan, crt.sh,
+  VirusTotal, MalwareBazaar and NVD lookups per indicator
+- Copy hits (defanged), download a CSV report, or turn the hits into **Sigma**
+  / **Suricata** rules; nothing pasted leaves the browser
 
 ### 🗺️ Live Threat Map
 - Real-time threat signals on an interactive SVG world map (zoom/pan)
@@ -180,7 +217,9 @@ into a single live dashboard you can run in 30 seconds:
 ### ⌨️ Analyst ergonomics
 - **Command palette** — `Ctrl/⌘+K` searches pages, actions, every CVE in the NVD
   window and the full KEV catalog, and every live IOC; Enter jumps straight to it
-- Keyboard shortcuts — `1`–`8` pages, `/` search, `r` refresh, `e` export,
+- **Workspace backup** — export / restore your stack, remediation notes,
+  coverage and settings as one validated JSON file (Settings)
+- Keyboard shortcuts — `1`–`9` pages, `/` search, `r` refresh, `e` export,
   `,` settings, `?` cheat sheet, `Esc` close
 - Feed health in the footer — a status dot per source and a `Feeds N/6` summary
 - Stalled feeds time out (20s) instead of blocking the dashboard
@@ -218,7 +257,8 @@ npm run preview
 | `/triage` | **Triage** — paste text, extract + match indicators |
 | `/stack` | **Stack** — your products vs. KEV/NVD, with alerts |
 | `/brief` | **Brief** — pressure index, KEV pulse, since-last-visit, SITREP |
-| `/priority` | **Priority** — SSVC decisions, EPSS, deadlines calendar |
+| `/priority` | **Priority** — SSVC decisions, EPSS, remediation tracker |
+| `/vendors` | **Vendors** — KEV scorecards per vendor |
 
 ### Toolbar controls
 
@@ -236,7 +276,7 @@ npm run preview
 | Key | Action |
 |-----|--------|
 | `1` `2` `3` `4` | Map / Vulns / Intel / Breaches |
-| `5` `6` `7` `8` | Triage / Stack / Brief / Priority |
+| `5` `6` `7` `8` `9` | Triage / Stack / Brief / Priority / Vendors |
 | `Ctrl/⌘` `K` | Command palette — search everything |
 | `/` | Focus the page's search or filter box |
 | `r` | Refresh all feeds |
@@ -283,14 +323,17 @@ src/
 ├── components/        # ThreatMap, Sidebar, ExportModal, Globe3D, charts…
 ├── context/
 │   └── ThreatContext.tsx   # Shared state: feeds, filters, notifications
-├── hooks/             # keyboard shortcuts, stack store, stack alerts
-├── pages/             # Map, Vulns, Intel, Breaches, Triage, Stack, Brief, Priority
+├── hooks/             # shortcuts, stack / remediation / coverage stores, alerts
+├── pages/             # Map, Vulns, Intel, Breaches, Triage, Stack, Brief,
+│                      #   Priority, Vendors
 ├── services/
 │   └── api.ts         # Feed layer: NVD, KEV, EPSS, Feodo, DShield, OpenPhish, HIBP
 ├── types/             # TypeScript types
 ├── utils/             # pure, unit-tested logic: triage, stack, pressure,
-│                      #   ssvc, sitrep, snapshot, pulse, palette, ics,
-│                      #   cvss, kev, ioc, csv, shortcuts
+│                      #   ssvc, attack, coverage, remediation, vendors,
+│                      #   lookalike, dga, pivots, epssHistory, workspace,
+│                      #   sitrep, snapshot, pulse, palette, ics, cvss, kev,
+│                      #   ioc, csv, shortcuts
 └── main.tsx           # Routes + provider
 ```
 
