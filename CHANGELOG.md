@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.1] - 2026-12-01
+
+### Security
+- **Algorithmic DoS via stacks** — share links / backups could carry
+  thousands of stack lines; matching cost 1.2 s (1,500 items) to ~40 s
+  (backup-sized) per call, on every refresh and keystroke. Stack capped at
+  200 items; KEV/CVE haystacks normalised once. Worst case now ~39 ms.
+- **Triage DoS via indicator floods** — 1 MB of crafted text gave ~90k
+  indicators, ~1.9 s of heuristics per keystroke and a 90k-row table.
+  Capped at 5,000 indicators, deferred analysis, 500-row pages.
+- **Geolocation data validated** — ipwho.is responses and the geo cache go
+  through one validator (types, coordinate ranges, IPv4 keys).
+- **Privacy: no Google Fonts** — IBM Plex is self-hosted; visitors' IPs no
+  longer go to Google, and the CSP drops both Google origins.
+- **Relay opt-out** — Settings → Privacy → "Use public CORS relay".
+- Bounded snapshot / remediation / coverage collections.
+
 ## [3.5.0] - 2026-12-01
 
 ### Security
