@@ -43,6 +43,7 @@ export const STATUS_INFO: Record<RemediationStatus, { label: string; resolved: b
 export const STATUSES = Object.keys(STATUS_INFO) as RemediationStatus[];
 
 const NOTE_MAX = 2000;
+const MAX_ENTRIES = 10_000;
 
 /** Parse and sanitise stored JSON (user-editable); drops anything malformed. */
 export function parseRemediation(raw: string | null): RemediationStore {
@@ -55,7 +56,8 @@ export function parseRemediation(raw: string | null): RemediationStore {
   }
   if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
   const out: RemediationStore = {};
-  for (const [id, v] of Object.entries(data as Record<string, unknown>)) {
+  // Bounded so a crafted backup can't balloon every render that reads the store
+  for (const [id, v] of Object.entries(data as Record<string, unknown>).slice(0, MAX_ENTRIES)) {
     if (!/^CVE-\d{4}-\d{4,}$/i.test(id) || !v || typeof v !== 'object') continue;
     const e = v as Partial<RemediationEntry>;
     if (typeof e.status !== 'string' || !Object.hasOwn(STATUS_INFO, e.status)) continue;
