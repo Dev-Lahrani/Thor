@@ -78,3 +78,25 @@ export function normalizeIpv4(v: unknown): string | null {
 export function take<T = unknown>(v: unknown, n: number): T[] {
   return Array.isArray(v) ? (v.slice(0, n) as T[]) : [];
 }
+
+/**
+ * Reduce an HTML fragment to plain text without touching the DOM (DOMParser
+ * would need a Trusted Types policy). Tags are removed until none remain —
+ * a single pass leaves "<scr<script>ipt>" as "<script" — then any stray
+ * angle brackets are dropped and the common harmless entities decoded
+ * (&lt;/&gt; are not, so markup can't be reintroduced).
+ */
+export function stripHtml(v: unknown, max = 4000): string {
+  if (typeof v !== 'string') return '';
+  let s = v.slice(0, max * 4);
+  for (let prev = ''; prev !== s; ) {
+    prev = s;
+    s = s.replace(/<[^<>]*>/g, ' ');
+  }
+  s = s
+    .replace(/[<>]/g, '')
+    .replace(/&(nbsp|amp|quot|apos|#39|#x27);/gi, (_m, e: string) =>
+      ({ nbsp: ' ', amp: '&', quot: '"', apos: "'", '#39': "'", '#x27': "'" })[e.toLowerCase()] ?? '',
+    );
+  return cleanText(s, max);
+}

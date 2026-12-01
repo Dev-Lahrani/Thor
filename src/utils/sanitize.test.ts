@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cleanText, cleanNumber, cleanDay, cleanTimestamp, isCveId, safeHttpUrl, normalizeIpv4, take } from './sanitize';
+import { cleanText, cleanNumber, cleanDay, cleanTimestamp, isCveId, safeHttpUrl, normalizeIpv4, take, stripHtml } from './sanitize';
 
 describe('cleanText', () => {
   it('coerces non-strings, strips controls and line breaks, caps length', () => {
@@ -57,5 +57,20 @@ describe('identifiers and URLs', () => {
   it('take bounds arrays', () => {
     expect(take([1, 2, 3], 2)).toEqual([1, 2]);
     expect(take('nope', 2)).toEqual([]);
+  });
+});
+
+describe('stripHtml', () => {
+  it('removes nested/obfuscated tags completely', () => {
+    expect(stripHtml('<scr<script>ipt>alert(1)</script>')).toBe('alert(1)');
+    expect(stripHtml('<<b>img src=x onerror=alert(1)>')).not.toMatch(/[<>]/);
+    expect(stripHtml('a <b>bold</b> &amp; <a href="x">link</a>')).toBe('a bold & link');
+  });
+  it('does not reintroduce markup via entities', () => {
+    expect(stripHtml('&lt;script&gt;')).toBe('&lt;script&gt;');
+    expect(stripHtml('It&#39;s &quot;fine&quot;')).toBe('It\'s "fine"');
+  });
+  it('coerces non-strings', () => {
+    expect(stripHtml(null)).toBe('');
   });
 });

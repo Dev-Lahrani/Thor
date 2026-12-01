@@ -7,7 +7,7 @@
 // ============================================================
 
 import type { EpssScore } from '../utils/ssvc';
-import { cleanDay, cleanNumber, cleanText, cleanTimestamp, isCveId, normalizeIpv4, safeHttpUrl, take } from '../utils/sanitize';
+import { cleanDay, cleanNumber, cleanText, cleanTimestamp, isCveId, normalizeIpv4, safeHttpUrl, stripHtml, take } from '../utils/sanitize';
 import type {
   CveRecord,
   KevEntry,
@@ -548,7 +548,7 @@ export async function fetchBreaches(): Promise<BreachRecord[]> {
           addedDate: cleanTimestamp(b.AddedDate),
           pwnCount: cleanNumber(b.PwnCount, 0, 1e12, 0),
           // HTML is stripped and the result rendered as text, never as markup
-          description: cleanText(typeof b.Description === 'string' ? b.Description.replace(/<[^>]*>/g, '') : '', 4000),
+          description: stripHtml(b.Description, 4000),
           dataClasses: take<unknown>(b.DataClasses, 100).map(c => cleanText(c, 80)).filter(Boolean),
           isVerified: b.IsVerified === true,
           isSensitive: b.IsSensitive === true,
