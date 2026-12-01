@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Crosshair, ChevronRight, CalendarPlus, Download, Search, ExternalLink, Info } from 'lucide-react';
+import { Crosshair, ChevronRight, CalendarPlus, Download, Search, ExternalLink, Info, TrendingUp } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
 import { parseStack } from '../utils/stack';
@@ -19,6 +19,7 @@ import { attackFor, techniqueUrl, type AttackMapping } from '../utils/attack';
 import { useRemediation } from '../hooks/useRemediation';
 import { isResolved, statusOf, STATUS_INFO, STATUSES, type RemediationEntry, type RemediationStatus } from '../utils/remediation';
 import { formatRelativeTime } from '../utils/helpers';
+import { EPSS_HISTORY_KEY, epssBaseline, epssMovers, parseEpssHistory, type EpssMove } from '../utils/epssHistory';
 
 const DECISIONS: Decision[] = ['act', 'attend', 'track*', 'track'];
 
@@ -180,13 +181,16 @@ const RemediationEditor: React.FC<{
   );
 };
 
-const EpssCell: React.FC<{ a: SsvcAssessment; loading: boolean }> = ({ a, loading }) => {
+const EpssCell: React.FC<{ a: SsvcAssessment; loading: boolean; move?: EpssMove }> = ({ a, loading, move }) => {
   if (!a.epss) return <span className="font-mono text-[11px] text-dim">{loading ? '…' : '—'}</span>;
   const p = a.epss.epss;
   const hot = p >= EPSS_POC_THRESHOLD;
   return (
     <div className="w-24" title={`EPSS ${(p * 100).toFixed(2)}% · percentile ${(a.epss.percentile * 100).toFixed(1)}`}>
-      <div className={`font-mono text-[11px] ${hot ? 'text-high' : 'text-muted'}`}>{(p * 100).toFixed(p < 0.1 ? 2 : 1)}%</div>
+      <div className={`font-mono text-[11px] ${hot ? 'text-high' : 'text-muted'}`}>
+        {(p * 100).toFixed(p < 0.1 ? 2 : 1)}%
+        {move && <span className="ml-1.5 text-crit" title={`Up from ${(move.from * 100).toFixed(1)}%`}>▲{Math.round(move.delta * 100)}</span>}
+      </div>
       <div className="h-1 bg-surface2 rounded-sm mt-1 overflow-hidden">
         <div className={`h-full ${hot ? 'bg-high' : 'bg-dim'}`} style={{ width: `${Math.max(2, p * 100)}%` }} />
       </div>
@@ -231,6 +235,16 @@ export const PriorityPage: React.FC = () => {
   }
 
   const [remediation, setRemediation] = useRemediation();
+  // Yesterday's (or the last earlier day's) EPSS, read once per mount
+  const [epssBase] = useState(() => {
+    try {
+      return epssBaseline(parseEpssHistory(localStorage.getItem(EPSS_HISTORY_KEY)));
+    } catch {
+      return null;
+    }
+  });
+  const movers = useMemo(() => epssMovers(epss, epssBase), [epss, epssBase]);
+  const moveById = useMemo(() => new Map(movers.map(m => [m.id, m])), [movers]);
   const [showResolved, setShowResolved] = useState(false);
   const queue = useMemo(() => buildPriorityQueue({ kev, cves, epss, stack }), [kev, cves, epss, stack]);
   // Resolved items (patched / mitigated / accepted / not affected) leave the worklist
@@ -343,6 +357,29 @@ export const PriorityPage: React.FC = () => {
         ))}
       </div>
 
+      {/* EPSS movers: probability jumps since the last day Thor saw */}
+      {movers.length > 0 && epssBase && (
+        <div className="panel px-4 py-3 flex items-start gap-3 flex-wrap">
+          <span className="flex items-center gap-1.5 stat-label !text-muted shrink-0 pt-0.5">
+            <TrendingUp className="w-3.5 h-3.5 text-crit" /> EPSS movers since {epssBase.date}
+          </span>
+          <div className="flex flex-wrap gap-1.5 min-w-0">
+            {movers.slice(0, 10).map(m => (
+              <button
+                key={m.id}
+                onClick={() => { setQuery(m.id); setOpen(m.id); setFilter('all'); setShowResolved(true); }}
+                className="font-mono text-[10.5px] px-1.5 py-0.5 rounded border border-line2 hover:border-crit text-muted hover:text-ink"
+                title={`${(m.from * 100).toFixed(1)}% → ${(m.to * 100).toFixed(1)}%`}
+              >
+                <span className="text-accent">{m.id}</span> <span className="text-crit">▲{Math.round(m.delta * 100)} pts</span>{' '}
+                <span className="text-dim">{(m.from * 100).toFixed(0)}→{(m.to * 100).toFixed(0)}%</span>
+              </button>
+            ))}
+            {movers.length > 10 && <span className="font-mono text-[10.5px] text-dim self-center">+{movers.length - 10} more</span>}
+          </div>
+        </div>
+      )}
+
       {/* Controls */}
       <div className="flex items-center gap-2 flex-wrap">
         <div className="relative">
@@ -413,7 +450,7 @@ export const PriorityPage: React.FC = () => {
                     {a.stackHits.length > 0 && <span className="font-mono text-[9.5px] uppercase text-accent border border-accent-soft rounded px-1 mr-2">stack</span>}
                     {a.title}
                   </span>
-                  <span className="max-md:hidden"><EpssCell a={a} loading={epssLoading} /></span>
+                  <span className="max-md:hidden"><EpssCell a={a} loading={epssLoading} move={moveById.get(a.id)} /></span>
                   <span className="font-mono text-xs text-muted max-md:hidden">{a.cve ? a.cve.cvssScore.toFixed(1) : '—'}</span>
                   <span className={`font-mono text-[11px] text-right max-md:hidden ${due.cls}`}>{due.text}</span>
                 </button>

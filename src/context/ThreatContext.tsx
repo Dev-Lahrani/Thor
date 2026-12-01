@@ -18,6 +18,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { fetchEpss, fetchThreatFeeds } from '../services/api';
 import type { EpssScore } from '../utils/ssvc';
+import { EPSS_HISTORY_KEY, parseEpssHistory, rollEpssHistory } from '../utils/epssHistory';
 import { NOTIFICATION_SOUND } from '../utils/audio';
 import { severityIndex } from '../utils/helpers';
 import type {
@@ -243,7 +244,16 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       // EPSS is enrichment, not a feed: load it after the dashboard is up and
       // never let it fail the refresh.
       void fetchEpss([...result.kev.map(k => k.cveID), ...result.cves.map(c => c.id)])
-        .then(scores => setEpss(prev => ({ ...prev, ...scores })))
+        .then(scores => {
+          setEpss(prev => ({ ...prev, ...scores }));
+          // Keep a day of history so the Priority page can show EPSS movers
+          try {
+            const h = rollEpssHistory(parseEpssHistory(localStorage.getItem(EPSS_HISTORY_KEY)), scores);
+            localStorage.setItem(EPSS_HISTORY_KEY, JSON.stringify(h));
+          } catch {
+            /* storage unavailable */
+          }
+        })
         .catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch threat feeds');
