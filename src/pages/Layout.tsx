@@ -123,7 +123,7 @@ export const Layout: React.FC = () => {
         kevCount={kev.length}
       />
 
-      <div className="flex-1 overflow-hidden">
+      <div className="app-main flex-1 overflow-hidden">
         <Suspense
           fallback={
             <div className="h-full flex items-center justify-center font-mono text-[11px] text-dim uppercase tracking-wide">

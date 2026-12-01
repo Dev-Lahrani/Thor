@@ -4,7 +4,7 @@ import type { KevEntry } from '../types';
 import { kevPulse, pulseLevel, type PulseDay } from '../utils/pulse';
 
 // Accent ramp, solid colours only (AEGIS: no glow, no gradients)
-const LEVEL_BG = ['var(--color-surface2)', '#3a2412', '#6b3812', '#a8551a', 'var(--color-accent)'];
+const LEVEL_BG = ['var(--color-surface2)', 'var(--pulse-1)', 'var(--pulse-2)', 'var(--pulse-3)', 'var(--color-accent)'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

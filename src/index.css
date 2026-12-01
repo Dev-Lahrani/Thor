@@ -390,3 +390,34 @@ kbd, .kbd {
 .tooltip:hover::after { opacity: 1; visibility: visible; }
 
 .noise-overlay { display: none; }
+
+/* KEV pulse heatmap ramp (levels 1–3; 0 = surface2, 4 = accent) */
+:root { --pulse-1: #3a2412; --pulse-2: #6b3812; --pulse-3: #a8551a; }
+
+/* ---------- Print (Brief → PDF) ----------
+   Ink-friendly light palette; app chrome hidden; the page flows instead of
+   scrolling inside fixed-height containers. Mark extra UI with .no-print. */
+@media print {
+  :root {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface2: #f3f1ec;
+    --color-line: #d9d5cc;
+    --color-line2: #bdb7ab;
+    --color-ink: #141412;
+    --color-muted: #45423c;
+    --color-dim: #6f6b62;
+    --color-accent: #c45a0c;
+    --color-accent-soft: #f6dcc6;
+  }
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; border-top: 0 !important; }
+  header, footer, .no-print, [role='dialog'], .fixed { display: none !important; }
+  /* Only the scroll containers — plain h-full (e.g. progress fills) must keep its height */
+  .h-screen, .app-main, .app-main > .h-full.overflow-y-auto { height: auto !important; }
+  :root { --pulse-1: #f6dcc6; --pulse-2: #eab48a; --pulse-3: #d9843f; }
+  .h-screen, .app-main, .app-main > .overflow-y-auto { overflow: visible !important; }
+  .panel, section { break-inside: avoid; }
+  a { text-decoration: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Gauge, History, Skull, FileText, Copy, Check, Download } from 'lucide-react';
+import { Gauge, History, Skull, FileText, Copy, Check, Download, Printer } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { computePressure, type PressureLevel } from '../utils/pressure';
 import { diffSnapshot, sessionBaseline } from '../utils/snapshot';
@@ -103,16 +103,24 @@ export const BriefPage: React.FC = () => {
 
   return (
     <div className="h-full overflow-y-auto p-6 space-y-5">
-      <div>
-        <h2 className="text-xl font-bold text-ink flex items-center gap-3">
-          <span className="w-9 h-9 rounded bg-surface flex items-center justify-center border border-line">
-            <Gauge className="w-4 h-4 text-accent" />
-          </span>
-          Brief
-        </h2>
-        <p className="text-xs text-dim mt-1 font-mono">
-          The landscape in one reading — pressure index, what changed, and a shareable situation report
-        </p>
+      <div className="flex items-start justify-between flex-wrap gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-ink flex items-center gap-3">
+            <span className="w-9 h-9 rounded bg-surface flex items-center justify-center border border-line">
+              <Gauge className="w-4 h-4 text-accent" />
+            </span>
+            Brief
+            <span className="hidden print:inline font-mono text-xs text-dim font-normal">
+              Thor · {(lastUpdated ?? new Date()).toISOString().slice(0, 16).replace('T', ' ')} UTC
+            </span>
+          </h2>
+          <p className="text-xs text-dim mt-1 font-mono">
+            The landscape in one reading — pressure index, what changed, and a shareable situation report
+          </p>
+        </div>
+        <button onClick={() => window.print()} className="no-print btn-secondary !py-1.5 flex items-center gap-1.5" title="Print, or save as PDF from the print dialog">
+          <Printer className="w-3.5 h-3.5" /> Print / PDF
+        </button>
       </div>
 
       {/* Threat Pressure Index */}
