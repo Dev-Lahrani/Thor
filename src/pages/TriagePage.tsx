@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ScanSearch, Copy, Check, Download, Eraser, FileText, ShieldCheck } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
-import { extractIndicators, triage, type TriageResult, type Verdict } from '../utils/triage';
-import { defang } from '../utils/ioc';
+import { extractIndicators, triage, triageHitsToIocs, type TriageResult, type Verdict } from '../utils/triage';
+import { defang, buildSigmaRules, buildSuricataRules } from '../utils/ioc';
 import { buildCsv } from '../utils/csv';
 import { pivotsFor } from '../utils/pivots';
 
@@ -13,6 +13,7 @@ Dec 01 03:14:02 fw01 DROP OUT src=10.20.4.17 dst=162.243.103.246 dpt=443
 User reported email linking to hxxps://login-m1crosoft-support[.]com/verify?id=88
 Advisory: patch CVE-2024-3400 (PAN-OS) and CVE-2023-4966 (Citrix Bleed) immediately.
 EDR quarantined dropper sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+DNS: workstation-114 resolved xkq7v2mhd9pz.top every 60s; payroll reset link at paypa1-secure[.]com
 `;
 
 const VERDICT_STYLE: Record<Verdict, { dot: string; text: string; label: string }> = {
@@ -64,6 +65,17 @@ export const TriagePage: React.FC = () => {
     } catch {
       /* clipboard unavailable */
     }
+  };
+
+  const hitIocs = useMemo(() => triageHitsToIocs(results), [results]);
+  const hitIps = hitIocs.filter(i => i.type !== 'phishing-url').length;
+  const downloadText = (text: string, name: string, type: string) => {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const downloadReport = () => {
@@ -151,6 +163,24 @@ export const TriagePage: React.FC = () => {
             <button onClick={downloadReport} disabled={results.length === 0} className="btn-secondary !py-1.5 flex items-center gap-1.5 disabled:opacity-40">
               <Download className="w-3.5 h-3.5" />
               Report CSV
+            </button>
+            <button
+              onClick={() => downloadText(buildSigmaRules(hitIocs), 'thor-triage.sigma.yml', 'application/yaml')}
+              disabled={hitIocs.length === 0}
+              className="btn-secondary !py-1.5 flex items-center gap-1.5 disabled:opacity-40"
+              title="Sigma rules for the flagged IPs, URLs and domains"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Sigma ({hitIocs.length})
+            </button>
+            <button
+              onClick={() => downloadText(buildSuricataRules(hitIocs), 'thor-triage.rules', 'text/plain')}
+              disabled={hitIps === 0}
+              className="btn-secondary !py-1.5 flex items-center gap-1.5 disabled:opacity-40"
+              title="Suricata alert rules for the flagged IPs"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Suricata ({hitIps})
             </button>
             <label className="ml-auto flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wide text-muted cursor-pointer select-none">
               <input type="checkbox" checked={hideUnknown} onChange={e => setHideUnknown(e.target.checked)} className="accent-[#e8711f]" />

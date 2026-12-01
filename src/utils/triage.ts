@@ -232,3 +232,25 @@ export function triage(indicators: ExtractedIndicator[], ctx: TriageContext): Tr
 
   return results.sort((a, b) => VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict]);
 }
+
+// ------------------------------------------------------------
+// Hits → indicators (for the Sigma / Suricata builders)
+// ------------------------------------------------------------
+
+/**
+ * Turn malicious/suspicious triage results into IocIndicator records so the
+ * existing detection builders can emit rules for them. IPs flagged as C2
+ * become c2-ip; other flagged IPs attacker-ip; URLs and domains phishing-url
+ * (domains as https://<domain>/ so the host is extracted).
+ */
+export function triageHitsToIocs(results: TriageResult[]): IocIndicator[] {
+  const out: IocIndicator[] = [];
+  for (const r of results) {
+    if (r.verdict !== 'malicious' && r.verdict !== 'suspicious') continue;
+    const base = { id: `triage-${r.kind}-${r.value}`, threat: r.detail.slice(0, 80), source: 'Triage' as const, confidence: r.verdict === 'malicious' ? 'high' as const : 'medium' as const };
+    if (r.kind === 'ipv4') out.push({ ...base, type: /\bC2\b/.test(r.detail) ? 'c2-ip' : 'attacker-ip', value: r.value });
+    else if (r.kind === 'url') out.push({ ...base, type: 'phishing-url', value: r.value });
+    else if (r.kind === 'domain') out.push({ ...base, type: 'phishing-url', value: `https://${r.value}/` });
+  }
+  return out;
+}

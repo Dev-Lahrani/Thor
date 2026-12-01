@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { refang, extractIndicators, triage, isPrivateIpv4 } from './triage';
+import { refang, extractIndicators, triage, isPrivateIpv4, triageHitsToIocs } from './triage';
 import type { IocIndicator, KevEntry, CveRecord } from '../types';
 
 describe('refang', () => {
@@ -108,5 +108,24 @@ describe('triage heuristics', () => {
     expect(byValue['https://login-m1crosoft-support.com/verify'].detail).toMatch(/Impersonates microsoft\.com/);
     expect(byValue['xkq7v2mhd9pz.top'].detail).toMatch(/DGA/);
     expect(byValue['wikipedia.org'].verdict).toBe('unknown');
+  });
+});
+
+describe('triageHitsToIocs', () => {
+  it('maps flagged IPs, URLs and domains; skips the rest', () => {
+    const iocs = triageHitsToIocs([
+      { kind: 'ipv4', value: '1.2.3.4', count: 1, verdict: 'malicious', detail: 'Feodo C2 — QakBot' },
+      { kind: 'ipv4', value: '5.6.7.8', count: 1, verdict: 'suspicious', detail: 'DShield attack source' },
+      { kind: 'domain', value: 'paypa1.com', count: 1, verdict: 'suspicious', detail: 'Impersonates paypal.com' },
+      { kind: 'url', value: 'https://x.example/a', count: 1, verdict: 'malicious', detail: 'OpenPhish phishing URL' },
+      { kind: 'ipv4', value: '9.9.9.9', count: 1, verdict: 'unknown', detail: '' },
+      { kind: 'cve', value: 'CVE-2024-3400', count: 1, verdict: 'exploited', detail: '' },
+    ]);
+    expect(iocs.map(i => [i.type, i.value, i.confidence])).toEqual([
+      ['c2-ip', '1.2.3.4', 'high'],
+      ['attacker-ip', '5.6.7.8', 'medium'],
+      ['phishing-url', 'https://paypa1.com/', 'medium'],
+      ['phishing-url', 'https://x.example/a', 'high'],
+    ]);
   });
 });

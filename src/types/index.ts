@@ -25,7 +25,8 @@ export type ThreatSource =
   | 'DShield'
   | 'OpenPhish'
   | 'HIBP'
-  | 'ISC';
+  | 'ISC'
+  | 'Triage';
 
 // Connectivity status per configured feed, keyed by feed id (nvd, kev, feodo,
 // dshield, openphish, hibp). 'ok' = data returned, 'error' = fetch/parse failed.
