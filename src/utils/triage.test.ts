@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { refang, extractIndicators, triage, isPrivateIpv4, triageHitsToIocs, domainFromToken, MAX_TRIAGE_INPUT } from './triage';
+import { refang, extractIndicators, extractIndicatorsWithMeta, triage, isPrivateIpv4, triageHitsToIocs, domainFromToken, MAX_TRIAGE_INPUT, MAX_INDICATORS } from './triage';
 import type { IocIndicator, KevEntry, CveRecord } from '../types';
 
 describe('refang', () => {
@@ -152,5 +152,20 @@ describe('domain extraction hardening', () => {
   it('truncates giant pastes', () => {
     const r = extractIndicators('a'.repeat(MAX_TRIAGE_INPUT) + ' evil.com');
     expect(r.find(x => x.value === 'evil.com')).toBeUndefined();
+  });
+});
+
+describe('indicator cap (DoS hardening)', () => {
+  it('stops collecting new indicators at the cap but keeps counting known ones', () => {
+    let text = '';
+    for (let i = 0; i < MAX_INDICATORS + 2000; i++) text += `10.${(i >> 16) & 255}.${(i >> 8) & 255}.${i & 255} `;
+    text += '10.0.0.0 10.0.0.0';
+    const { indicators, truncated } = extractIndicatorsWithMeta(text);
+    expect(indicators).toHaveLength(MAX_INDICATORS);
+    expect(truncated).toBe(true);
+    expect(indicators.find(x => x.value === '10.0.0.0')?.count).toBe(3);
+    const t = performance.now();
+    triage(indicators, { iocs: [], kev: [], cves: [] });
+    expect(performance.now() - t).toBeLessThan(1500);
   });
 });

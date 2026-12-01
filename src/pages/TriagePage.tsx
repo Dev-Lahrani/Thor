@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { ScanSearch, Copy, Check, Download, Eraser, FileText, ShieldCheck } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
-import { extractIndicators, triage, triageHitsToIocs, MAX_TRIAGE_INPUT, type TriageResult, type Verdict } from '../utils/triage';
+import { extractIndicatorsWithMeta, triage, triageHitsToIocs, MAX_INDICATORS, MAX_TRIAGE_INPUT, type TriageResult, type Verdict } from '../utils/triage';
 import { defang, buildSigmaRules, buildSuricataRules } from '../utils/ioc';
 import { buildCsv } from '../utils/csv';
 import { pivotsFor } from '../utils/pivots';
@@ -25,6 +25,8 @@ const VERDICT_STYLE: Record<Verdict, { dot: string; text: string; label: string 
   unknown: { dot: 'bg-dim', text: 'text-dim', label: 'No match' },
 };
 
+const ROW_PAGE = 500;
+
 const KIND_LABEL: Record<TriageResult['kind'], string> = {
   ipv4: 'IPv4',
   url: 'URL',
@@ -41,11 +43,16 @@ export const TriagePage: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [hideUnknown, setHideUnknown] = useState(false);
 
-  const results = useMemo(
-    () => (text.trim() ? triage(extractIndicators(text), { iocs, kev: kevAll, cves }) : []),
-    [text, iocs, kevAll, cves],
-  );
-  const shown = hideUnknown ? results.filter(r => r.verdict !== 'unknown') : results;
+  // Analyse a deferred copy so typing/pasting stays responsive on big inputs
+  const deferredText = useDeferredValue(text);
+  const { results, truncated } = useMemo(() => {
+    if (!deferredText.trim()) return { results: [] as TriageResult[], truncated: false };
+    const { indicators, truncated } = extractIndicatorsWithMeta(deferredText);
+    return { results: triage(indicators, { iocs, kev: kevAll, cves }), truncated };
+  }, [deferredText, iocs, kevAll, cves]);
+  const [rowLimit, setRowLimit] = useState(ROW_PAGE);
+  const filtered = hideUnknown ? results.filter(r => r.verdict !== 'unknown') : results;
+  const shown = filtered.slice(0, rowLimit);
 
   const counts = useMemo(() => {
     const c: Record<Verdict, number> = { malicious: 0, exploited: 0, suspicious: 0, known: 0, internal: 0, unknown: 0 };
@@ -138,7 +145,9 @@ export const TriagePage: React.FC = () => {
               {text.length.toLocaleString()} chars · {text ? text.split('\n').length : 0} lines
               {text.length > MAX_TRIAGE_INPUT && <span className="text-high"> · only the first {MAX_TRIAGE_INPUT.toLocaleString()} analysed</span>}
             </span>
-            <span>{results.length} indicators</span>
+            <span className={truncated ? 'text-high' : undefined} title={truncated ? `Analysis is limited to ${MAX_TRIAGE_INPUT.toLocaleString()} characters and ${MAX_INDICATORS.toLocaleString()} unique indicators` : undefined}>
+              {results.length.toLocaleString()} indicators{truncated ? ' (limit reached)' : ''}
+            </span>
           </div>
         </section>
 
@@ -255,6 +264,11 @@ export const TriagePage: React.FC = () => {
                   })}
                 </tbody>
               </table>
+            )}
+            {filtered.length > rowLimit && (
+              <button onClick={() => setRowLimit(l => l + ROW_PAGE)} className="w-full py-2.5 font-mono text-[10.5px] uppercase tracking-wide text-muted hover:text-accent border-t border-line">
+                Show {Math.min(ROW_PAGE, filtered.length - rowLimit)} more of {(filtered.length - rowLimit).toLocaleString()}
+              </button>
             )}
           </div>
           <p className="font-mono text-[10px] text-dim">
