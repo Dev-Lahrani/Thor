@@ -91,7 +91,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   };
 
   const shareLink = selectedEvent
-    ? `${window.location.origin}?event=${selectedEvent.id}`
+    ? `${window.location.origin}/?event=${encodeURIComponent(selectedEvent.id)}`
     : '';
 
   const copyToClipboard = async (text: string) => {
