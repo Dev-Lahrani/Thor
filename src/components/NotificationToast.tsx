@@ -31,16 +31,19 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
   }
 
   return (
-    <div className="fixed top-20 right-4 z-50 w-80">
+    // Anchored bottom-right above the footer (flex-col-reverse keeps the bell
+    // at the bottom and stacks toasts upward) so it never covers page headers.
+    // The wrapper ignores pointer events; only its children are clickable.
+    <div className="fixed bottom-12 right-4 z-50 w-80 flex flex-col-reverse gap-2 pointer-events-none">
       {/* Notification Bell */}
-      <div className="flex items-center justify-end gap-2 mb-2">
+      <div className="flex items-center justify-end gap-2 pointer-events-auto">
         <button
           onClick={onToggleSound}
           className="p-2 glass rounded-lg hover:bg-white/10 transition-colors"
           title={soundEnabled ? 'Mute notifications' : 'Enable notification sounds'}
         >
           {soundEnabled ? (
-            <Volume2 className="w-4 h-4 text-neon-cyan" />
+            <Volume2 className="w-4 h-4 text-accent" />
           ) : (
             <VolumeX className="w-4 h-4 text-gray-500" />
           )}
@@ -49,9 +52,9 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
           onClick={() => setIsExpanded(!isExpanded)}
           className="relative p-2 glass rounded-lg hover:bg-white/10 transition-colors"
         >
-          <Bell className="w-5 h-5 text-neon-cyan" />
+          <Bell className="w-5 h-5 text-accent" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 bg-neon-red text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
+            <span className="absolute -top-1 -right-1 w-5 h-5 bg-crit text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
@@ -60,7 +63,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
 
       {/* Notification List */}
       {isExpanded && (
-        <div className="glass-darker rounded-xl overflow-hidden animate-slide-in">
+        <div className="glass-darker rounded overflow-hidden animate-slide-in pointer-events-auto">
           <div className="p-3 border-b border-white/10 flex items-center justify-between">
             <span className="text-sm font-medium text-white">
               Notifications ({notifications.length})
@@ -98,7 +101,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
                           {severity}
                         </span>
                         {!notification.read && (
-                          <span className="w-2 h-2 rounded-full bg-neon-cyan" />
+                          <span className="w-2 h-2 rounded-full bg-accent" />
                         )}
                       </div>
                       <p className="text-sm text-white truncate mt-1">
@@ -133,7 +136,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
 
       {/* Auto-show latest critical notification */}
       {!isExpanded && unreadCount > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-2 pointer-events-auto">
           {recentNotifications.slice(0, 2).filter(n => !n.read).map((notification) => {
             const severity = notification.event.severity || 'low';
             const colors = SEVERITY_COLORS[severity];
@@ -141,7 +144,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
             return (
               <div
                 key={notification.id}
-                className={`glass-darker rounded-xl p-3 border ${colors.border} animate-slide-in cursor-pointer hover:bg-white/5 transition-colors`}
+                className={`glass-darker rounded p-3 border ${colors.border} animate-slide-in cursor-pointer hover:bg-white/5 transition-colors`}
                 onClick={() => onSelectEvent(notification.event)}
               >
                 <div className="flex items-start gap-3">

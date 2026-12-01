@@ -5,6 +5,118 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.4.0] - 2026-12-01
+
+### Added
+- **Remediation tracker** — per-CVE status and notes on Priority; resolved items
+  leave the queue, Act badge, calendar export and SITREP.
+- **MITRE ATT&CK** — CVE → exploitation + impact techniques (CVSS vector, CWE,
+  description); technique chips on Priority and a tactic matrix of the last 90
+  days of KEV on Brief.
+- **Detection coverage** — mark covered techniques on the matrix; weighted
+  coverage and the biggest gap.
+- **Vendors** (`/vendors`, key `9`) — KEV scorecards with sparklines, trend and
+  ransomware share.
+- **EPSS movers** — day-over-day EPSS jumps flagged on Priority.
+- **Deadline reminders** — alerts two days before an unresolved stack KEV is due.
+- **Triage** — offline look-alike / typosquat / punycode and DGA detection,
+  investigation pivots, and Sigma / Suricata export of the hits.
+- **Stack share links** (URL fragment) with merge / replace import.
+- **Workspace backup & restore** in Settings.
+- **Print / PDF** for Brief.
+
+### Fixed
+- KEV CWE ids were always `undefined` (the live feed sends strings, the
+  normaliser read `.cweID`).
+
+## [3.3.0] - 2026-12-01
+
+### Added
+- **Priority** (`/priority`, key `8`) — an SSVC patch queue modelled on the CISA
+  tree. Recent KEV + fresh NVD CVEs get **Act / Attend / Track\* / Track** from
+  exploitation (KEV, EPSS ≥ 10%), automatability and technical impact (CVSS
+  v2/v3/v4 vector, or inferred from the description and flagged) and mission
+  impact (your declared stack). Each row expands into the full decision path.
+- **FIRST EPSS** enrichment — batched, cached 6 h, best-effort.
+- **Deadlines → calendar** — RFC 5545 `.ics` export of KEV due dates with a
+  day-before reminder, from Priority (Act/Attend) and Stack Watch.
+- **Command palette** (`Ctrl/⌘+K`) — fuzzy search over pages, actions, all CVEs,
+  the full KEV catalog and live IOCs.
+- **KEV pulse** on Brief — 365-day calendar heatmap of KEV additions with rhythm
+  stats.
+- **Sigma rules** export for C2 IPs, attacker IPs and phishing hosts.
+- SITREP gains an SSVC summary line and an "SSVC: Act" table; Priority tab shows
+  an Act count badge.
+
+### Fixed
+- Notification bell/toasts no longer cover page header chips (moved
+  bottom-right, click-through outside the toasts).
+- CVEs without CPE data show the reporting CNA instead of a bare dash.
+- Mobile: the header stats strip ignored `hidden` (an unlayered `.gridlines`
+  rule won), squeezing out the brand and tabs; the footer no longer wraps to
+  four lines on phones.
+
+## [3.2.0] - 2026-12-01
+
+### Added
+- **Triage** (`/triage`) — paste logs, emails or advisories; IPs, URLs, domains,
+  CVE ids and hashes are extracted (defanged forms re-fanged) and matched
+  against Feodo C2, DShield, OpenPhish and the full CISA KEV catalog. Copy hits
+  or export a CSV. Runs entirely in the browser.
+- **Stack Watch** (`/stack`) — declare your products; each is matched against
+  every KEV entry and the NVD window and ranked by urgency (overdue /
+  ransomware-linked first). Presets, expandable details, nav badge.
+- **Stack alerts** — in-app and optional desktop notifications when a new KEV
+  entry matches your stack.
+- **Brief** (`/brief`) with the **Threat Pressure Index** (0–100, explained per
+  factor), **since your last visit** (new KEV/CVEs/C2 and pressure delta,
+  NEW badges on KEV cards) and a one-click **Markdown SITREP**.
+- **CVSS decoder** — expandable CVE rows with a plain-English reading of the
+  vector, CWE link, references and KEV required action.
+- Shortcuts `5` `6` `7` for the new pages.
+
+### Changed
+- The full KEV catalog is now kept for matching (`kevAll`); dashboard views
+  still show the 180-day window.
+- Map category filters moved from the header into the map toolbar; header is
+  a single row with a scrollable tab bar.
+- Route-level code splitting and lazy globe/trends: initial JS 1,854 kB →
+  370 kB (515 → 113 kB gzip).
+
+### Fixed
+- Map category toggles disappeared when switched off and could not be
+  switched back on.
+- Date-only fields (KEV dates, breach dates) showed a bogus "05:30 AM" or the
+  previous day depending on timezone.
+
+## [3.1.0] - 2026-12-01
+
+### Added
+- **KEV remediation tracker** — status tiles and views for overdue, due within
+  7 days, on-schedule and ransomware-linked KEV entries, based on the CISA
+  BOD 22-01 due dates; paginated KEV cards with a due-status line.
+- **Vendor exposure panel** — vendors ranked by KEV count and ransomware use;
+  clicking one filters the CVE table.
+- **Defanged IOCs** — display/copy toggle (on by default) and *Copy all* for the
+  current Intel view.
+- **Suricata rules** and **STIX 2.1 bundle** exports.
+- **Keyboard shortcuts** with a `?` help sheet.
+- **Feed health** dots and a `Feeds N/6` summary in the footer; the version
+  label now comes from `package.json`.
+
+### Changed
+- **AEGIS theme** — the neon/glassmorphism look is replaced with a sharp,
+  single-accent design: IBM Plex Sans/Mono, solid surfaces, no gradients or
+  blur, ≤6px radii, left-border selection states, underline tab bars.
+- Map no longer gets squeezed by the threat sidebar.
+
+### Fixed
+- Feed and relay requests now time out (20s; 6s per geolocation lookup, 15s
+  geolocation budget per refresh). Previously one stalled request could leave
+  the dashboard on the loading screen indefinitely.
+- React-hooks lint errors (ref written during render, setState inside effects).
+- `@types/three` declared directly, so strict installers (pnpm) type-check.
+
 ## [3.0.2] - 2026-09-17
 
 ### Changed

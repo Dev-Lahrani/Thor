@@ -107,7 +107,7 @@ describe('normalizeNvdCve', () => {
 });
 
 import { vi, beforeEach, afterEach } from 'vitest';
-import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips } from './api';
+import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips, fetchEpss, parseEpssResponse, normalizeKevCwes } from './api';
 
 describe('scatterCoordinates', () => {
   it('is deterministic and within bounds', () => {
@@ -168,5 +168,69 @@ describe('cisaExploitPoc', () => {
       },
     };
     expect(normalizeNvdCveForTest(item)!.cisaExploitPoc).toBe(true);
+  });
+});
+
+describe('feed timeouts', () => {
+  beforeEach(() => {
+    clearFeedCache();
+  });
+
+  it('passes an abort signal so a stalled feed cannot hang forever', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
+    vi.stubGlobal('fetch', fetchMock);
+    await fetchBreaches();
+    const init = fetchMock.mock.calls[0][1] as RequestInit | undefined;
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe('recentKev', () => {
+  it('keeps only entries added within the last 180 days', async () => {
+    const { recentKev } = await import('./api');
+    const now = Date.parse('2026-06-30T00:00:00Z');
+    const mk = (cveID: string, dateAdded: string) => ({ cveID, dateAdded }) as import('../types').KevEntry;
+    const out = recentKev([mk('NEW', '2026-06-01'), mk('EDGE', '2026-01-02'), mk('OLD', '2021-12-10')], now);
+    expect(out.map(k => k.cveID)).toEqual(['NEW', 'EDGE']);
+  });
+});
+
+describe('EPSS', () => {
+  beforeEach(() => clearFeedCache());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('parses scores and skips malformed rows', () => {
+    expect(
+      parseEpssResponse({ data: [{ cve: 'cve-2024-3400', epss: '0.93', percentile: '0.99' }, { cve: 'CVE-1', epss: 'x', percentile: '1' }] }),
+    ).toEqual({ 'CVE-2024-3400': { epss: 0.93, percentile: 0.99 } });
+    expect(parseEpssResponse(null)).toEqual({});
+  });
+
+  it('caches answers (including misses) and batches ids', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [{ cve: 'CVE-2024-3400', epss: '0.5', percentile: '0.9' }] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const first = await fetchEpss(['CVE-2024-3400', 'cve-2024-9999', 'CVE-2024-3400']);
+    expect(first).toEqual({ 'CVE-2024-3400': { epss: 0.5, percentile: 0.9 } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('cve=CVE-2024-3400,CVE-2024-9999');
+    await fetchEpss(['CVE-2024-3400', 'CVE-2024-9999']);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('is best-effort when the API fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')));
+    await expect(fetchEpss(['CVE-2024-1'])).resolves.toEqual({});
+  });
+});
+
+describe('normalizeKevCwes', () => {
+  it('accepts the live string form and the legacy object form', () => {
+    expect(normalizeKevCwes(['CWE-20', 'CWE-78'])).toEqual(['CWE-20', 'CWE-78']);
+    expect(normalizeKevCwes([{ cweID: 'CWE-22' }, { cweID: 5 }, 'NVD-CWE-noinfo'])).toEqual(['CWE-22']);
+    expect(normalizeKevCwes(undefined)).toBeUndefined();
+    expect(normalizeKevCwes([])).toBeUndefined();
   });
 });

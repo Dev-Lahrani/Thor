@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  cnaLabel,
   CATEGORY_INFO,
   CATEGORY_ORDER,
   SEVERITY_ORDER,
@@ -110,5 +111,24 @@ describe('coordsToMapPosition', () => {
     const b = coordsToMapPosition(10, -20);
     expect(b.x).toBeGreaterThan(a.x);
     expect(b.y).toBeGreaterThan(a.y);
+  });
+});
+
+describe('formatDate (date-only)', () => {
+  it('renders YYYY-MM-DD without a time and without timezone drift', async () => {
+    const { formatDate } = await import('./helpers');
+    expect(formatDate('2026-06-01')).toBe('Jun 1, 2026');
+    expect(formatDate('2026-01-01')).toBe('Jan 1, 2026');
+  });
+});
+
+describe('cnaLabel', () => {
+  it('uses the domain of an email identifier', () => {
+    expect(cnaLabel('psirt@PaloAltoNetworks.com')).toBe('via paloaltonetworks.com');
+  });
+  it('handles UUID CNAs and empty input', () => {
+    expect(cnaLabel('a1b2c3d4-1111-2222-3333-444455556666')).toBe('via CNA (unlisted)');
+    expect(cnaLabel(undefined)).toBe('—');
+    expect(cnaLabel('  ')).toBe('—');
   });
 });

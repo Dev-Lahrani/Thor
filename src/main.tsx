@@ -1,9 +1,20 @@
-import { StrictMode } from 'react'
+import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import './index.css'
 import { ThreatProvider } from './context/ThreatContext'
-import { Layout, MapView, VulnerabilitiesPage, ThreatIntelPage, DataBreachPage } from './pages'
+import { Layout, MapView } from './pages'
+
+// Route-level code splitting: the map is the landing view, everything else
+// loads on first visit (the Suspense boundary lives in Layout).
+const VulnerabilitiesPage = lazy(() => import('./pages/VulnerabilitiesPage').then(m => ({ default: m.VulnerabilitiesPage })))
+const ThreatIntelPage = lazy(() => import('./pages/ThreatIntelPage').then(m => ({ default: m.ThreatIntelPage })))
+const DataBreachPage = lazy(() => import('./pages/DataBreachPage').then(m => ({ default: m.DataBreachPage })))
+const TriagePage = lazy(() => import('./pages/TriagePage').then(m => ({ default: m.TriagePage })))
+const StackPage = lazy(() => import('./pages/StackPage').then(m => ({ default: m.StackPage })))
+const BriefPage = lazy(() => import('./pages/BriefPage').then(m => ({ default: m.BriefPage })))
+const PriorityPage = lazy(() => import('./pages/PriorityPage').then(m => ({ default: m.PriorityPage })))
+const VendorsPage = lazy(() => import('./pages/VendorsPage').then(m => ({ default: m.VendorsPage })))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,6 +26,11 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/vulnerabilities" element={<VulnerabilitiesPage />} />
             <Route path="/threat-intel" element={<ThreatIntelPage />} />
             <Route path="/breaches" element={<DataBreachPage />} />
+            <Route path="/triage" element={<TriagePage />} />
+            <Route path="/stack" element={<StackPage />} />
+            <Route path="/brief" element={<BriefPage />} />
+            <Route path="/priority" element={<PriorityPage />} />
+            <Route path="/vendors" element={<VendorsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

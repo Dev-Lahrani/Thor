@@ -134,11 +134,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         <input
           type="text"
+          data-hotkey-search
           value={query}
           onChange={handleInputChange}
           onFocus={() => setIsOpen(true)}
           placeholder="Search CVE id, vendor, IP, or domain..."
-          className="w-64 pl-10 pr-8 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-neon-cyan/50 focus:bg-white/10 transition-all"
+          className="w-64 pl-10 pr-8 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-accent/50 focus:bg-white/10 transition-all"
         />
         {query && (
           <button
@@ -154,7 +155,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       {/* Search Results Dropdown */}
       {isOpen && query.length >= 2 && (
-        <div className="absolute top-full left-0 right-0 mt-2 glass-darker rounded-xl overflow-hidden z-50 max-h-96 overflow-y-auto w-96">
+        <div className="absolute top-full left-0 right-0 mt-2 glass-darker rounded overflow-hidden z-50 max-h-96 overflow-y-auto w-96">
           {!hasResults && (
             <div className="p-4 text-center text-gray-500 text-sm">
               No results found

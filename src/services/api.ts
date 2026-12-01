@@ -6,6 +6,7 @@
 //   via r.jina.ai relay  : CISA KEV, Feodo Tracker
 // ============================================================
 
+import type { EpssScore } from '../utils/ssvc';
 import type {
   CveRecord,
   KevEntry,
@@ -32,6 +33,22 @@ const HIBP_API = 'https://haveibeenpwned.com/api/v3/breaches';
 const DSHIELD_SOURCES = 'https://isc.sans.edu/api/topips/records/200?json';
 const GEO_API = 'https://ipwho.is';
 const CORS_RELAY = 'https://r.jina.ai/';
+
+// Per-request timeouts: without these a single stalled feed or relay kept
+// Promise.all pending forever and the dashboard never left the loading screen.
+const FEED_TIMEOUT_MS = 20_000;
+const GEO_TIMEOUT_MS = 6_000;
+// Total wall-clock budget for geolocating uncached IPs per refresh. Anything
+// not reached is simply looked up on the next refresh (it isn't negative-cached).
+const GEO_BUDGET_MS = 15_000;
+
+function timedFetch(url: string, ms: number = FEED_TIMEOUT_MS): Promise<Response> {
+  const signal =
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(ms)
+      : undefined;
+  return fetch(url, signal ? { signal } : undefined);
+}
 
 const GEO_CACHE_KEY = 'thor_geo_cache_v1';
 const GEO_CACHE_TTL = 7 * 24 * 60 * 60 * 1000; // 1 week
@@ -74,6 +91,7 @@ function cached<T>(key: string, ttlMs: number, fetcher: () => Promise<T>): Promi
 /** Test hook: clear cached feed data. */
 export function clearFeedCache(): void {
   cache.clear();
+  epssCache.clear();
   inflight.clear();
 }
 
@@ -110,7 +128,7 @@ async function relayFetch<T>(
   // 0) Same-origin proxy (dev server / preview) — no third party involved
   if (localProxyPath) {
     try {
-      const res = await fetch(localProxyPath);
+      const res = await timedFetch(localProxyPath);
       const ct = res.headers?.get?.('content-type') ?? '';
       if (res.ok && ct.includes('json')) {
         const parsed = validate(await res.json());
@@ -123,7 +141,7 @@ async function relayFetch<T>(
 
   // Try relay first (feed lacks CORS headers)
   try {
-    const res = await fetch(CORS_RELAY + url);
+    const res = await timedFetch(CORS_RELAY + url);
     if (res.ok) {
       const text = await res.text();
       // Relay prefixes content with "Title:/URL Source:/Published Time:" metadata lines.
@@ -150,7 +168,7 @@ async function relayFetch<T>(
 
   // Direct fetch (works if CORS policy changes or an extension adds headers)
   try {
-    const res = await fetch(url);
+    const res = await timedFetch(url);
     if (res.ok) {
       const parsed = validate(await res.json());
       if (parsed) return parsed;
@@ -198,7 +216,7 @@ export async function fetchRecentCves(days = 3, maxResults = 150): Promise<CveRe
     const items: NvdCveItem[] = [];
     let startIndex = 0;
     for (let page = 0; page < NVD_MAX_PAGES; page++) {
-      const res = await fetch(`${base}&startIndex=${startIndex}`);
+      const res = await timedFetch(`${base}&startIndex=${startIndex}`);
       if (!res.ok) {
         if (page > 0) break; // keep what we already have
         throw new Error(`NVD HTTP ${res.status}`);
@@ -291,7 +309,21 @@ export function normalizeNvdCve(item: NvdCveItem): CveRecord | null {
 
 const KEV_MAX_AGE_DAYS = 180;
 
-export async function fetchKevEntries(): Promise<KevEntry[]> {
+/**
+ * The full CISA KEV catalog (all years), newest first. Used for matching —
+ * triage and stack watch must recognise e.g. a 2021 Log4Shell entry even
+ * though the dashboard views only show recent additions.
+ */
+/** KEV `cwes` arrive as strings in the live feed (objects in older dumps); keep valid ids only. */
+export function normalizeKevCwes(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const ids = raw
+    .map(c => (typeof c === 'string' ? c : (c as { cweID?: unknown })?.cweID))
+    .filter((c): c is string => typeof c === 'string' && /^CWE-\d+$/.test(c));
+  return ids.length ? ids : undefined;
+}
+
+export async function fetchKevCatalog(): Promise<KevEntry[]> {
   return cached('kev', 30 * 60 * 1000, async () => {
     const parse = (raw: unknown): KevCatalog | null => {
       if (
@@ -306,9 +338,8 @@ export async function fetchKevEntries(): Promise<KevEntry[]> {
     const catalog = await relayFetch<KevCatalog>(KEV_FEED, parse, '/feeds/kev');
     if (!catalog) throw new Error('KEV feed unavailable');
 
-    const cutoff = Date.now() - KEV_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
     return catalog.vulnerabilities
-      .filter(v => v && typeof v.cveID === 'string' && new Date(v.dateAdded).getTime() >= cutoff)
+      .filter(v => v && typeof v.cveID === 'string')
       .sort((a, b) => new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime())
       .map(v => ({
         cveID: v.cveID,
@@ -321,9 +352,19 @@ export async function fetchKevEntries(): Promise<KevEntry[]> {
         dueDate: v.dueDate,
         knownRansomwareCampaignUse: (v.knownRansomwareCampaignUse === 'Known' ? 'Known' : 'Unknown') as 'Known' | 'Unknown',
         notes: v.notes,
-        cwes: v.cwes?.map(c => c.cweID),
+        cwes: normalizeKevCwes(v.cwes),
       }));
   });
+}
+
+/** KEV entries added within the last KEV_MAX_AGE_DAYS (what the dashboard shows). */
+export function recentKev(all: KevEntry[], now: number = Date.now()): KevEntry[] {
+  const cutoff = now - KEV_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+  return all.filter(v => new Date(v.dateAdded).getTime() >= cutoff);
+}
+
+export async function fetchKevEntries(): Promise<KevEntry[]> {
+  return recentKev(await fetchKevCatalog());
 }
 
 // ------------------------------------------------------------
@@ -389,7 +430,7 @@ function isDshieldSourceArray(raw: unknown): raw is DshieldSource[] {
 
 export async function fetchAttackerIps(): Promise<IocIndicator[]> {
   return cached('dshield', 60 * 60 * 1000, async () => {
-    const res = await fetch(DSHIELD_SOURCES);
+    const res = await timedFetch(DSHIELD_SOURCES);
     if (!res.ok) throw new Error(`DShield HTTP ${res.status}`);
     const raw: unknown = await res.json();
     // Guard against unexpected response shapes — a blind cast would produce
@@ -417,7 +458,7 @@ export async function fetchAttackerIps(): Promise<IocIndicator[]> {
 
 export async function fetchPhishingUrls(limit = 40): Promise<IocIndicator[]> {
   return cached(`openphish-${limit}`, 30 * 60 * 1000, async () => {
-    const res = await fetch(OPENPHISH_FEED);
+    const res = await timedFetch(OPENPHISH_FEED);
     if (!res.ok) throw new Error(`OpenPhish HTTP ${res.status}`);
     const text = await res.text();
     return text
@@ -443,7 +484,7 @@ export async function fetchPhishingUrls(limit = 40): Promise<IocIndicator[]> {
 export async function fetchBreaches(): Promise<BreachRecord[]> {
   return cached('hibp', 6 * 60 * 60 * 1000, async () => {
     {
-      const res = await fetch(HIBP_API);
+      const res = await timedFetch(HIBP_API);
       if (!res.ok) throw new Error(`HIBP HTTP ${res.status}`);
       const json: unknown = await res.json();
       if (!Array.isArray(json)) throw new Error('HIBP: unexpected response shape');
@@ -545,11 +586,13 @@ export async function geolocateIps(ips: string[]): Promise<Record<string, GeoEnt
 
   // ipwho.is free tier — small batches to stay rate-limit friendly
   const BATCH = 10;
+  const started = Date.now();
   for (let i = 0; i < toFetch.length; i += BATCH) {
+    if (Date.now() - started > GEO_BUDGET_MS) break; // remaining IPs: next refresh
     const batch = toFetch.slice(i, i + BATCH);
     const settled = await Promise.allSettled(
       batch.map(async ip => {
-        const res = await fetch(`${GEO_API}/${encodeURIComponent(ip)}`);
+        const res = await timedFetch(`${GEO_API}/${encodeURIComponent(ip)}`, GEO_TIMEOUT_MS);
         if (!res.ok) throw new Error(`geo failed for ${ip}`);
         const data = await res.json();
         // 0 is a valid coordinate — only reject missing/non-numeric values
@@ -590,6 +633,68 @@ export async function geolocateIps(ips: string[]): Promise<Record<string, GeoEnt
 }
 
 // ------------------------------------------------------------
+// FIRST EPSS — probability a CVE is exploited in the next 30 days
+// https://www.first.org/epss/api (CORS-enabled, no key)
+// ------------------------------------------------------------
+
+const EPSS_API = 'https://api.first.org/data/v1/epss';
+const EPSS_TTL_MS = 6 * 60 * 60 * 1000; // scores are published daily
+const EPSS_BATCH = 80; // ids per request keeps the URL well under 2 kB
+const epssCache = new Map<string, { score: EpssScore | null; at: number }>();
+
+/** Parse one EPSS API page into a CVE -> score map. Exported for tests. */
+export function parseEpssResponse(json: unknown): Record<string, EpssScore> {
+  const out: Record<string, EpssScore> = {};
+  const rows = (json as { data?: { cve?: string; epss?: string; percentile?: string }[] })?.data;
+  if (!Array.isArray(rows)) return out;
+  for (const r of rows) {
+    const epss = Number(r.epss);
+    const percentile = Number(r.percentile);
+    if (!r.cve || !Number.isFinite(epss) || !Number.isFinite(percentile)) continue;
+    out[r.cve.toUpperCase()] = { epss, percentile };
+  }
+  return out;
+}
+
+/**
+ * EPSS scores for the given CVE ids. Batched, cached for 6 h (including
+ * "no score" answers), and best-effort: a failed batch just leaves its ids
+ * unscored and is retried next refresh.
+ */
+export async function fetchEpss(ids: string[]): Promise<Record<string, EpssScore>> {
+  const now = Date.now();
+  const out: Record<string, EpssScore> = {};
+  const todo: string[] = [];
+  for (const raw of new Set(ids.map(i => i.toUpperCase()))) {
+    const hit = epssCache.get(raw);
+    if (hit && now - hit.at < EPSS_TTL_MS) {
+      if (hit.score) out[raw] = hit.score;
+    } else {
+      todo.push(raw);
+    }
+  }
+  const batches: string[][] = [];
+  for (let i = 0; i < todo.length; i += EPSS_BATCH) batches.push(todo.slice(i, i + EPSS_BATCH));
+  await Promise.all(
+    batches.map(async batch => {
+      try {
+        const res = await timedFetch(`${EPSS_API}?cve=${batch.join(',')}&limit=${batch.length}`);
+        if (!res.ok) return;
+        const scores = parseEpssResponse(await res.json());
+        for (const id of batch) {
+          const score = scores[id] ?? null;
+          epssCache.set(id, { score, at: now });
+          if (score) out[id] = score;
+        }
+      } catch {
+        /* best-effort */
+      }
+    }),
+  );
+  return out;
+}
+
+// ------------------------------------------------------------
 // Map event assembly — the unified ThreatEvent list
 // ------------------------------------------------------------
 
@@ -601,6 +706,8 @@ export interface ThreatFeedResult {
   events: ThreatEvent[];
   cves: CveRecord[];
   kev: KevEntry[];
+  /** Entire KEV catalog, for matching (triage, stack watch) */
+  kevAll: KevEntry[];
   iocs: IocIndicator[];
   breaches: BreachRecord[];
   feedStatus: FeedStatusMap;
@@ -621,15 +728,16 @@ export async function fetchThreatFeeds(): Promise<ThreatFeedResult> {
     }
   };
 
-  const [cves, kev, c2Ips, attackerIps, phishing, breaches] = await Promise.all([
+  const [cves, kevAll, c2Ips, attackerIps, phishing, breaches] = await Promise.all([
     track('nvd', () => fetchRecentCves(3, 150)),
-    track('kev', fetchKevEntries),
+    track('kev', fetchKevCatalog),
     track('feodo', fetchC2Ips),
     track('dshield', fetchAttackerIps),
     track('openphish', () => fetchPhishingUrls(40)),
     track('hibp', fetchBreaches),
   ]);
 
+  const kev = recentKev(kevAll);
   const iocs = [...c2Ips, ...attackerIps, ...phishing];
 
   // Geolocate all IP-based IOCs
@@ -729,5 +837,5 @@ export async function fetchThreatFeeds(): Promise<ThreatFeedResult> {
   // Sort newest first
   events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  return { events, cves, kev, iocs, breaches, feedStatus };
+  return { events, cves, kev, kevAll, iocs, breaches, feedStatus };
 }

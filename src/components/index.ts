@@ -9,5 +9,8 @@ export { TimelineView } from './TimelineView';
 export { SettingsModal } from './SettingsModal';
 export { ExportModal } from './ExportModal';
 export { StatsOverlay } from './StatsOverlay';
-export { ThreatTrends } from './ThreatTrends';
-export { Globe3D } from './Globe3D';
+export { ShortcutsHelp } from './ShortcutsHelp';
+export { CommandPalette } from './CommandPalette';
+export { CategoryFilters } from './CategoryFilters';
+// Globe3D (three.js) and ThreatTrends (recharts) are intentionally not
+// re-exported here: Layout lazy-loads them so they stay out of the main chunk.

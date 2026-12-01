@@ -44,11 +44,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const alertStyle = ALERT_COLORS[alertLevel];
 
     return (
-      <div className="p-4 glass-darker rounded-xl animate-slide-in max-h-[60vh] overflow-y-auto">
+      <div className="p-4 glass-darker rounded animate-slide-in max-h-[60vh] overflow-y-auto">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
             <div
-              className="p-3 rounded-xl relative"
+              className="p-3 rounded relative"
               style={{ backgroundColor: info.bgColor }}
             >
               <span style={{ color: info.color }}>
@@ -135,7 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Activity className="w-3 h-3" />
                 Activity
               </div>
-              <span className="text-xl font-bold font-mono text-neon-purple">
+              <span className="text-xl font-bold font-mono text-low">
                 {selectedEvent.eventCount}
               </span>
             </div>
@@ -146,7 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Globe className="w-3 h-3" />
                 ASN
               </div>
-              <span className="text-sm font-bold font-mono text-neon-cyan">
+              <span className="text-sm font-bold font-mono text-accent">
                 {selectedEvent.asn}
               </span>
             </div>
@@ -190,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               href={selectedEvent.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-xs px-2 py-1 rounded bg-white/10 text-neon-cyan hover:bg-white/20 transition-colors w-fit"
+              className="flex items-center gap-1 text-xs px-2 py-1 rounded bg-white/10 text-accent hover:bg-white/20 transition-colors w-fit"
             >
               {selectedEvent.sourceUrl.replace(/^https?:\/\//, '').slice(0, 40)}
               <ExternalLink className="w-3 h-3" />
@@ -206,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Header */}
       <div className="p-4 border-b border-white/10">
         <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5 text-neon-red" />
+          <ShieldAlert className="w-5 h-5 text-crit" />
           Active Threats
         </h2>
         <p className="text-xs text-gray-500 mt-1 font-mono">
@@ -242,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={event.id}
                 onClick={() => onSelectEvent(event)}
                 className={`
-                  p-3 rounded-xl cursor-pointer transition-all duration-300
+                  p-3 rounded cursor-pointer transition-all duration-300
                   animate-fade-in border group
                   ${isSelected
                     ? 'glass-card border-opacity-100'
@@ -252,14 +252,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 style={{
                   animationDelay: `${index * 30}ms`,
                   borderColor: isSelected ? `${info.color}50` : undefined,
-                  boxShadow: isSelected ? `0 4px 24px ${info.color}15, inset 0 1px 0 rgba(255,255,255,0.05)` : undefined,
+                  borderLeftColor: isSelected ? info.color : undefined,
                 }}
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className="p-2.5 rounded-xl flex-shrink-0 relative transition-transform duration-300 group-hover:scale-105"
+                    className="p-2.5 rounded flex-shrink-0 relative transition-transform duration-300 "
                     style={{
-                      background: `linear-gradient(135deg, ${info.color}20, ${info.color}10)`,
+                      background: `${info.color}14`,
                       border: `1px solid ${info.color}30`,
                     }}
                   >
@@ -270,9 +270,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span
                         className="absolute -top-1.5 -right-1.5 text-[8px] font-bold px-1.5 py-0.5 rounded-md shadow-lg whitespace-nowrap"
                         style={{
-                          background: `linear-gradient(135deg, ${info.color}, ${info.color}cc)`,
-                          color: '#000',
-                          boxShadow: `0 2px 8px ${info.color}40`,
+                          background: info.color,
+                          color: '#09090a',
                         }}
                       >
                         {event.magnitudeLabel.length > 8 ? event.magnitudeLabel.slice(0, 8) : event.magnitudeLabel}

@@ -16,7 +16,9 @@ import {
   type ReactNode,
 } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { fetchThreatFeeds } from '../services/api';
+import { fetchEpss, fetchThreatFeeds } from '../services/api';
+import type { EpssScore } from '../utils/ssvc';
+import { EPSS_HISTORY_KEY, parseEpssHistory, rollEpssHistory } from '../utils/epssHistory';
 import { NOTIFICATION_SOUND } from '../utils/audio';
 import { severityIndex } from '../utils/helpers';
 import type {
@@ -86,6 +88,10 @@ interface ThreatContextValue {
   events: ThreatEvent[];
   cves: CveRecord[];
   kev: KevEntry[];
+  /** Full KEV catalog (all years) for matching */
+  kevAll: KevEntry[];
+  /** FIRST EPSS scores for recent KEV + NVD CVEs (loaded after the feeds) */
+  epss: Record<string, EpssScore>;
   iocs: IocIndicator[];
   breaches: BreachRecord[];
   loading: boolean;
@@ -117,6 +123,8 @@ interface ThreatContextValue {
   refresh: () => Promise<void>;
   dismissNotification: (id: string) => void;
   dismissAllNotifications: () => void;
+  /** Push an out-of-band alert (e.g. a stack hit) into the notification tray */
+  pushAlert: (event: ThreatEvent) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
   setIsSettingsOpen: (open: boolean) => void;
   setIsExportOpen: (open: boolean) => void;
@@ -141,6 +149,8 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [events, setEvents] = useState<ThreatEvent[]>([]);
   const [cves, setCves] = useState<CveRecord[]>([]);
   const [kev, setKev] = useState<KevEntry[]>([]);
+  const [kevAll, setKevAll] = useState<KevEntry[]>([]);
+  const [epss, setEpss] = useState<Record<string, EpssScore>>({});
   const [iocs, setIocs] = useState<IocIndicator[]>([]);
   const [breaches, setBreaches] = useState<BreachRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -167,7 +177,9 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const previousEventIds = useRef<Set<string>>(new Set());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   // Notification audio
   useEffect(() => {
@@ -223,10 +235,26 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setEvents(result.events);
       setCves(result.cves);
       setKev(result.kev);
+      setKevAll(result.kevAll);
       setIocs(result.iocs);
       setBreaches(result.breaches);
       setFeedStatus(result.feedStatus);
       setLastUpdated(new Date());
+
+      // EPSS is enrichment, not a feed: load it after the dashboard is up and
+      // never let it fail the refresh.
+      void fetchEpss([...result.kev.map(k => k.cveID), ...result.cves.map(c => c.id)])
+        .then(scores => {
+          setEpss(prev => ({ ...prev, ...scores }));
+          // Keep a day of history so the Priority page can show EPSS movers
+          try {
+            const h = rollEpssHistory(parseEpssHistory(localStorage.getItem(EPSS_HISTORY_KEY)), scores);
+            localStorage.setItem(EPSS_HISTORY_KEY, JSON.stringify(h));
+          } catch {
+            /* storage unavailable */
+          }
+        })
+        .catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch threat feeds');
     } finally {
@@ -265,22 +293,26 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }
   }, [settings]);
 
-  // Deep link: ?event=<id> selects that event once events have loaded
-  const [deepLinkApplied, setDeepLinkApplied] = useState(false);
-  useEffect(() => {
-    if (deepLinkApplied || events.length === 0) return;
-    const eventId = searchParams.get('event');
-    if (!eventId) return;
-    const match = events.find(e => e.id === eventId);
+  // Deep link: ?event=<id> selects that event once events have loaded.
+  // Resolved during render (React's "adjust state on change" pattern) rather
+  // than in an effect, so selection doesn't cost an extra cascading render.
+  const [pendingDeepLink, setPendingDeepLink] = useState<string | null>(() => searchParams.get('event'));
+  const [deepLinkResolved, setDeepLinkResolved] = useState(false);
+  if (pendingDeepLink && events.length > 0) {
+    const match = events.find(e => e.id === pendingDeepLink);
     if (match) {
       setSelectedEvent(match);
-      setDeepLinkApplied(true);
-      // Strip the param so a manual refresh doesn't re-trigger
-      const next = new URLSearchParams(searchParams);
-      next.delete('event');
-      setSearchParams(next, { replace: true });
+      setPendingDeepLink(null);
+      setDeepLinkResolved(true);
     }
-  }, [events, searchParams, setSearchParams, deepLinkApplied]);
+  }
+  // Strip the param so a manual refresh doesn't re-trigger
+  useEffect(() => {
+    if (!deepLinkResolved || !searchParams.has('event')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('event');
+    setSearchParams(next, { replace: true });
+  }, [deepLinkResolved, searchParams, setSearchParams]);
 
   const toggleFilter = useCallback((category: ThreatCategory) => {
     setFilters(prev => ({ ...prev, [category]: !prev[category] }));
@@ -301,6 +333,13 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const dismissAllNotifications = useCallback(() => {
     setNotifications([]);
+  }, []);
+
+  const pushAlert = useCallback((event: ThreatEvent) => {
+    setNotifications(prev => {
+      if (prev.some(n => n.event.id === event.id)) return prev;
+      return [{ id: `alert-${event.id}-${Date.now()}`, event, timestamp: new Date(), read: false }, ...prev].slice(0, 50);
+    });
   }, []);
 
   const updateSettings = useCallback((patch: Partial<UserSettings>) => {
@@ -327,6 +366,8 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     events,
     cves,
     kev,
+    kevAll,
+    epss,
     iocs,
     breaches,
     loading,
@@ -350,6 +391,7 @@ export const ThreatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     refresh,
     dismissNotification,
     dismissAllNotifications,
+    pushAlert,
     updateSettings,
     setIsSettingsOpen,
     setIsExportOpen,

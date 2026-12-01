@@ -25,7 +25,8 @@ export type ThreatSource =
   | 'DShield'
   | 'OpenPhish'
   | 'HIBP'
-  | 'ISC';
+  | 'ISC'
+  | 'Triage';
 
 // Connectivity status per configured feed, keyed by feed id (nvd, kev, feodo,
 // dshield, openphish, hibp). 'ok' = data returned, 'error' = fetch/parse failed.
@@ -201,7 +202,8 @@ export interface KevCatalog {
     dueDate: string;
     knownRansomwareCampaignUse?: string;
     notes?: string;
-    cwes?: Array<{ cweID: string }>;
+    /** The live feed sends plain strings ("CWE-20"); older snapshots used objects */
+    cwes?: Array<string | { cweID?: string }>;
   }>;
 }
 
