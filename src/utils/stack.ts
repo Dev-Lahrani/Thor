@@ -17,6 +17,14 @@ export interface StackItem {
 
 export const STACK_STORAGE_KEY = 'thor_stack_v1';
 
+/**
+ * Upper bounds on a declared stack. Every item is matched against the whole
+ * KEV catalog on each refresh; without a cap, a hostile share link or backup
+ * (thousands of lines) froze the app on every page load.
+ */
+export const MAX_STACK_ITEMS = 200;
+export const MAX_STACK_LINE = 120;
+
 /** Lower-case and strip everything but letters/digits so "Palo Alto Networks" ≈ "paloaltonetworks". */
 export function normalizeTerm(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -33,7 +41,8 @@ export function parseStack(text: string): StackItem[] {
   const out: StackItem[] = [];
   const seen = new Set<string>();
   for (const line of text.split('\n')) {
-    const raw = line.replace(/#.*$/, '').trim().replace(/\s+/g, ' ');
+    if (out.length >= MAX_STACK_ITEMS) break;
+    const raw = line.replace(/#.*$/, '').trim().replace(/\s+/g, ' ').slice(0, MAX_STACK_LINE);
     if (!raw) continue;
     const key = raw.toLowerCase();
     if (seen.has(key)) continue;
@@ -49,24 +58,46 @@ export function parseStack(text: string): StackItem[] {
   return out;
 }
 
+// Normalised haystacks per KEV entry, computed once (entries are immutable
+// feed objects). Matching N stack items against the catalog used to
+// re-normalise every entry N times.
+const kevHayCache = new WeakMap<KevEntry, { vendor: string; product: string }>();
+function kevHay(k: KevEntry): { vendor: string; product: string } {
+  let h = kevHayCache.get(k);
+  if (!h) {
+    h = { vendor: normalizeTerm(k.vendorProject), product: normalizeTerm(`${k.product} ${k.vulnerabilityName}`) };
+    kevHayCache.set(k, h);
+  }
+  return h;
+}
+
 export function kevMatchesItem(k: KevEntry, item: StackItem): boolean {
   const v = normalizeTerm(item.vendor);
   if (!v) return false;
-  const vendorHay = normalizeTerm(k.vendorProject);
-  // Allow the vendor term to match the product too ("exchange" alone, "windows")
-  const productHay = normalizeTerm(`${k.product} ${k.vulnerabilityName}`);
+  const { vendor: vendorHay, product: productHay } = kevHay(k);
+  // (the vendor term may also match the product: "exchange" alone, "windows")
   if (!item.product) return vendorHay.includes(v) || productHay.includes(v);
   const p = normalizeTerm(item.product);
   return vendorHay.includes(v) && productHay.includes(p);
 }
 
+const cveHayCache = new WeakMap<CveRecord, { vendors: string[]; text: string }>();
+function cveHay(c: CveRecord): { vendors: string[]; text: string } {
+  let h = cveHayCache.get(c);
+  if (!h) {
+    h = { vendors: c.vendors.map(normalizeTerm), text: normalizeTerm(`${c.title} ${c.description}`) };
+    cveHayCache.set(c, h);
+  }
+  return h;
+}
+
 export function cveMatchesItem(c: CveRecord, item: StackItem): boolean {
   const v = normalizeTerm(item.vendor);
   if (!v) return false;
-  const vendorHit = c.vendors.some(x => normalizeTerm(x).includes(v));
+  const hay = cveHay(c);
+  const vendorHit = hay.vendors.some(x => x.includes(v));
   if (!item.product) return vendorHit;
-  const p = normalizeTerm(item.product);
-  return vendorHit && normalizeTerm(`${c.title} ${c.description}`).includes(p);
+  return vendorHit && hay.text.includes(normalizeTerm(item.product));
 }
 
 export interface StackMatch {

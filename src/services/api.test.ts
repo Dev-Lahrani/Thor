@@ -107,7 +107,7 @@ describe('normalizeNvdCve', () => {
 });
 
 import { vi, beforeEach, afterEach } from 'vitest';
-import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips, fetchEpss, parseEpssResponse, normalizeKevCwes, fetchKevCatalog, fetchAttackerIps, fetchPhishingUrls, normalizeNvdCve } from './api';
+import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips, fetchEpss, parseEpssResponse, normalizeKevCwes, fetchKevCatalog, fetchAttackerIps, fetchPhishingUrls, normalizeNvdCve, cleanGeoEntry } from './api';
 
 describe('scatterCoordinates', () => {
   it('is deterministic and within bounds', () => {
@@ -310,5 +310,41 @@ describe('EPSS parsing hardening', () => {
     expect(Object.keys(out)).toEqual(['CVE-2026-0001']);
     expect(out['CVE-2026-0001']).toEqual({ epss: 1, percentile: 0 });
     expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+  });
+});
+
+describe('cleanGeoEntry', () => {
+  it('validates types, ranges and strings from ipwho.is / localStorage', () => {
+    expect(cleanGeoEntry({ coordinates: [13.4, 52.5], country: 'de', countryName: 'Germany', city: { evil: 1 }, asn: 'AS3320', fetchedAt: 1 }))
+      .toEqual({ coordinates: [13.4, 52.5], country: 'DE', countryName: 'Germany', city: undefined, asn: 'AS3320', fetchedAt: 1 });
+    expect(cleanGeoEntry({ coordinates: [0, 0], fetchedAt: 1 })?.coordinates).toEqual([0, 0]);
+    expect(cleanGeoEntry({ coordinates: [Infinity, 1], fetchedAt: 1 })).toBeNull();
+    expect(cleanGeoEntry({ coordinates: [200, 1], fetchedAt: 1 })).toBeNull();
+    expect(cleanGeoEntry({ coordinates: ['1', 2], fetchedAt: 1 })).toBeNull();
+    expect(cleanGeoEntry({ failed: true, fetchedAt: 5 })).toEqual({ failed: true, fetchedAt: 5 });
+    expect(cleanGeoEntry({ coordinates: [1, 1] })).toBeNull();
+    expect(cleanGeoEntry({ coordinates: [1, 1], fetchedAt: 1, asn: 'AS1"><x' })?.asn).toBeUndefined();
+  });
+});
+
+describe('relay opt-out', () => {
+  beforeEach(() => clearFeedCache());
+  afterEach(() => { vi.unstubAllGlobals(); localStorage.removeItem('thor_settings_v1'); });
+
+  it('never calls the public relay when allowRelay is false', async () => {
+    localStorage.setItem('thor_settings_v1', JSON.stringify({ allowRelay: false }));
+    const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchC2Ips()).rejects.toThrow();
+    const urls = fetchMock.mock.calls.map(c => String(c[0]));
+    expect(urls.some(u => u.includes('r.jina.ai'))).toBe(false);
+    expect(urls).toContain('/feeds/feodo');
+  });
+
+  it('uses the relay by default', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchC2Ips()).rejects.toThrow();
+    expect(fetchMock.mock.calls.some(c => String(c[0]).includes('r.jina.ai'))).toBe(true);
   });
 });

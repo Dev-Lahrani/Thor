@@ -66,6 +66,13 @@ export function domainFromToken(token: string): string | null {
 
 /** Inputs beyond this are truncated before extraction so a giant paste can't hang the UI. */
 export const MAX_TRIAGE_INPUT = 1_000_000;
+
+/**
+ * Unique indicators analysed per run. 1 MB of crafted text yields ~90k
+ * indicators: ~2 s of look-alike/DGA heuristics per keystroke and a 90k-row
+ * table. Duplicates still count towards existing entries past the cap.
+ */
+export const MAX_INDICATORS = 5_000;
 const NOT_TLDS = new Set([
   'js', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'rs', 'java', 'json', 'yaml', 'yml', 'xml', 'html', 'htm',
   'css', 'md', 'txt', 'log', 'csv', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg', 'gif',
@@ -87,13 +94,19 @@ export function hostFromUrl(url: string): string | null {
 
 /** Extract unique indicators from free text, after re-fanging. */
 export function extractIndicators(input: string): ExtractedIndicator[] {
+  return extractIndicatorsWithMeta(input).indicators;
+}
+
+export function extractIndicatorsWithMeta(input: string): { indicators: ExtractedIndicator[]; truncated: boolean } {
   const text = refang(input.length > MAX_TRIAGE_INPUT ? input.slice(0, MAX_TRIAGE_INPUT) : input);
   const found = new Map<string, ExtractedIndicator>();
+  let truncated = input.length > MAX_TRIAGE_INPUT;
   const add = (kind: ExtractedKind, value: string) => {
     const key = `${kind}:${value}`;
     const hit = found.get(key);
     if (hit) hit.count++;
-    else found.set(key, { kind, value, count: 1 });
+    else if (found.size < MAX_INDICATORS) found.set(key, { kind, value, count: 1 });
+    else truncated = true;
   };
 
   const urlHosts = new Set<string>();
@@ -126,9 +139,10 @@ export function extractIndicators(input: string): ExtractedIndicator[] {
   }
 
   const order: ExtractedKind[] = ['cve', 'ipv4', 'url', 'domain', 'sha256', 'sha1', 'md5'];
-  return [...found.values()].sort(
+  const indicators = [...found.values()].sort(
     (a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.count - a.count || a.value.localeCompare(b.value),
   );
+  return { indicators, truncated };
 }
 
 // ------------------------------------------------------------

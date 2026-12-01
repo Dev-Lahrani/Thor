@@ -15,7 +15,8 @@ export function parseCoverage(raw: string | null): string[] {
   if (!raw) return [];
   try {
     const v = JSON.parse(raw);
-    return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && TECH_RE.test(x)))].sort() : [];
+    // ATT&CK Enterprise has < 1,000 (sub-)techniques; anything beyond is junk
+    return Array.isArray(v) ? [...new Set(v.slice(0, 2000).filter((x): x is string => typeof x === 'string' && TECH_RE.test(x)))].sort() : [];
   } catch {
     return [];
   }

@@ -36,8 +36,11 @@ export interface SnapshotDiff {
   scoreDelta: number | null;
 }
 
+// Bounded: a snapshot holds ids from one refresh (KEV ≤ ~20k, CVEs, C2 IPs)
+const MAX_SNAPSHOT_IDS = 50_000;
+
 function isStringArray(x: unknown): x is string[] {
-  return Array.isArray(x) && x.every(v => typeof v === 'string');
+  return Array.isArray(x) && x.length <= MAX_SNAPSHOT_IDS && x.every(v => typeof v === 'string' && v.length <= 64);
 }
 
 export function parseSnapshot(raw: string | null): Snapshot | null {

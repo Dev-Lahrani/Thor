@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck, BellRing, BellOff, CalendarPlus, Link2, Check, Download } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
-import { matchStack, parseStack, STACK_ALERTS_KEY, type StackMatch } from '../utils/stack';
+import { matchStack, parseStack, MAX_STACK_ITEMS, STACK_ALERTS_KEY, type StackMatch } from '../utils/stack';
 import { desktopAlertsEnabled } from '../hooks/useStackAlerts';
 import { kevDueStatus } from '../utils/kev';
 import { formatRelativeTime } from '../utils/helpers';
@@ -132,7 +132,9 @@ export const StackPage: React.FC = () => {
                   {linkCopied ? <Check className="w-3 h-3 text-ok" /> : <Link2 className="w-3 h-3" />}
                   {linkCopied ? 'Link copied' : 'Share link'}
                 </button>
-                <span className="font-mono text-[10px] text-dim">{items.length} items</span>
+                <span className={`font-mono text-[10px] ${items.length >= MAX_STACK_ITEMS ? 'text-high' : 'text-dim'}`} title={items.length >= MAX_STACK_ITEMS ? `Only the first ${MAX_STACK_ITEMS} items are matched` : undefined}>
+                  {items.length}{items.length >= MAX_STACK_ITEMS ? ` (max ${MAX_STACK_ITEMS})` : ''} items
+                </span>
               </span>
             </div>
             <textarea
