@@ -48,3 +48,13 @@ describe('buildIcs', () => {
     expect(buildIcs([{ kev: kev({ dueDate: '2026-12-31' }) }])).toContain('DTEND;VALUE=DATE:20270101');
   });
 });
+
+describe('ics injection guard', () => {
+  it('never emits a raw line break inside a content line', () => {
+    const evil = kev({ cveID: 'CVE-2026-0001', vendorProject: 'X\r\nBEGIN:VEVENT', requiredAction: 'a\nb' });
+    const ics = buildIcs([{ kev: evil }]);
+    const lines = ics.replace(/\r\n /g, '').split('\r\n');
+    expect(lines.filter(l => l === 'BEGIN:VEVENT')).toHaveLength(1);
+    expect(lines.every(l => !/[\r\n]/.test(l))).toBe(true);
+  });
+});

@@ -57,10 +57,19 @@ function loadSettings(): UserSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<UserSettings>;
-    // Merge over defaults so new fields added later stay valid, then sanitize
-    // (localStorage is user-editable; a bad interval would hammer the feeds)
-    const merged = { ...DEFAULT_SETTINGS, ...parsed };
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return DEFAULT_SETTINGS;
+    // Only known keys with the right types survive (storage is user-editable and
+    // restorable from a backup file); everything else falls back to defaults.
+    // A bad interval would otherwise hammer the feeds.
+    const bool = (k: keyof UserSettings) => (typeof parsed[k] === 'boolean' ? (parsed[k] as boolean) : (DEFAULT_SETTINGS[k] as boolean));
+    const merged: UserSettings = {
+      notificationsEnabled: bool('notificationsEnabled'),
+      soundEnabled: bool('soundEnabled'),
+      autoRefresh: bool('autoRefresh'),
+      refreshInterval: Number(parsed.refreshInterval),
+      minSeverityNotification: parsed.minSeverityNotification as SeverityLevel,
+    };
     const interval = Number(merged.refreshInterval);
     merged.refreshInterval = Number.isFinite(interval)
       ? Math.min(Math.max(interval, MIN_REFRESH_INTERVAL), 86400)

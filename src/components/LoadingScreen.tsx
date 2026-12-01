@@ -31,12 +31,6 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
           </p>
         </div>
       </div>
-      <style>{`
-        @keyframes loading-bar {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(250%); }
-        }
-      `}</style>
     </div>
   );
 };

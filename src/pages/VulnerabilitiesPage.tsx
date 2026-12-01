@@ -3,6 +3,7 @@ import { useThreat } from '../context/ThreatContext';
 import type { SeverityLevel } from '../types';
 import { SEVERITY_COLORS, cnaLabel, formatDate, formatRelativeTime } from '../utils/helpers';
 import { sessionBaseline } from '../utils/snapshot';
+import { safeHttpUrl } from '../utils/sanitize';
 import { decodeCvssVector, type MetricRisk } from '../utils/cvss';
 import { kevDueStatus, summarizeKevDue, topKevVendors, type KevDueState } from '../utils/kev';
 import {
@@ -305,7 +306,8 @@ export const VulnerabilitiesPage: React.FC = () => {
                               )}
                               {cve.references.length > 0 && (
                                 <ul className="space-y-0.5">
-                                  {cve.references.slice(0, 5).map(r => (
+                                  {/* Defence in depth: normalizeNvdCve already drops non-http(s) URLs */}
+                                  {cve.references.slice(0, 5).filter(r => safeHttpUrl(r) !== null).map(r => (
                                     <li key={r} className="truncate">
                                       <a href={r} target="_blank" rel="noopener noreferrer" className="font-mono text-[10.5px] text-accent/80 hover:text-accent">{r}</a>
                                     </li>

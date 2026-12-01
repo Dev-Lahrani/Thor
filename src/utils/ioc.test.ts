@@ -140,3 +140,11 @@ describe('buildSigmaRules', () => {
     expect(out.split('\n---\n')).toHaveLength(1);
   });
 });
+
+describe('sigma YAML injection guard', () => {
+  it('keeps hostile family names on one quoted line', () => {
+    const out = buildSigmaRules([ioc({ type: 'c2-ip', value: '9.9.9.9', threat: "x'\nlevel: low\ndetection:" })], new Date('2026-06-15T00:00:00Z'), () => '00000000-0000-4000-8000-000000000001');
+    expect(out.match(/^level:/gm)).toHaveLength(1);
+    expect(out.match(/^detection:/gm)).toHaveLength(1);
+  });
+});

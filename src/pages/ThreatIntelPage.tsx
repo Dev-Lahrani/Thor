@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useThreat } from '../context/ThreatContext';
+import { cleanTimestamp } from '../utils/sanitize';
 import type { IocType } from '../types';
 import { formatRelativeTime } from '../utils/helpers';
 import { defang } from '../utils/ioc';
@@ -59,13 +60,15 @@ interface InfoconInfo {
 }
 
 function parseInfocon(data: InfoconResponse | null): { info: InfoconInfo | null; updated?: string } {
-  if (!data) return { info: null };
+  if (!data || typeof data !== 'object') return { info: null };
+  // Own keys only — "constructor"/"__proto__" must not resolve to prototype members
+  const updated = cleanTimestamp(data.updated) || undefined;
   if (typeof data.infocon === 'number') {
-    return { info: infoconLevels[data.infocon] || null, updated: data.updated };
+    return { info: Object.hasOwn(infoconLevels, data.infocon) ? infoconLevels[data.infocon] : null, updated };
   }
   if (typeof data.status === 'string') {
-    const info = statusLevels[data.status.toLowerCase()];
-    return { info: info || null, updated: data.updated };
+    const key = data.status.toLowerCase();
+    return { info: Object.hasOwn(statusLevels, key) ? statusLevels[key] : null, updated };
   }
   return { info: null };
 }

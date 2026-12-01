@@ -9,8 +9,12 @@
  * formula when the export is opened in Excel/Sheets. We prefix such
  * cells with a single quote, the standard mitigation.
  */
+// Leading whitespace/control characters are skipped by some spreadsheet
+// importers, and full-width ＝＋－＠ are normalised to formulas by others.
+const FORMULA_START = /^[\s\p{Cc}]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|^[\t\r]/u;
+
 function neutralizeFormula(value: string): string {
-  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return FORMULA_START.test(value) ? `'${value}` : value;
 }
 
 /** Escape a single cell for CSV output, or throw if the type is unsupported. */

@@ -107,7 +107,7 @@ describe('normalizeNvdCve', () => {
 });
 
 import { vi, beforeEach, afterEach } from 'vitest';
-import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips, fetchEpss, parseEpssResponse, normalizeKevCwes } from './api';
+import { scatterCoordinates, clearFeedCache, fetchBreaches, fetchC2Ips, fetchEpss, parseEpssResponse, normalizeKevCwes, fetchKevCatalog, fetchAttackerIps, fetchPhishingUrls, normalizeNvdCve } from './api';
 
 describe('scatterCoordinates', () => {
   it('is deterministic and within bounds', () => {
@@ -162,7 +162,7 @@ describe('cisaExploitPoc', () => {
   it('is driven by cisaExploitAdd, not sourceIdentifier', () => {
     const item: NvdCveItem = {
       cve: {
-        id: 'CVE-2026-1', sourceIdentifier: 'nvd@nist.gov', cisaExploitAdd: '2026-01-01',
+        id: 'CVE-2026-0001', sourceIdentifier: 'nvd@nist.gov', cisaExploitAdd: '2026-01-01',
         published: '', lastModified: '', descriptions: [],
         metrics: { cvssMetricV31: [{ cvssData: { baseScore: 5, baseSeverity: 'MEDIUM', vectorString: 'v' } }] },
       },
@@ -232,5 +232,83 @@ describe('normalizeKevCwes', () => {
     expect(normalizeKevCwes([{ cweID: 'CWE-22' }, { cweID: 5 }, 'NVD-CWE-noinfo'])).toEqual(['CWE-22']);
     expect(normalizeKevCwes(undefined)).toBeUndefined();
     expect(normalizeKevCwes([])).toBeUndefined();
+  });
+});
+
+describe('hostile feed data (trust boundary)', () => {
+  beforeEach(() => clearFeedCache());
+  afterEach(() => vi.unstubAllGlobals());
+
+  const json = (body: unknown) => ({
+    ok: true,
+    headers: { get: () => 'application/json' },
+    json: async () => body,
+    text: async () => JSON.stringify(body),
+  });
+
+  it('KEV: drops bad ids/dates, coerces non-strings, strips line breaks', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({
+      vulnerabilities: [
+        { cveID: 'CVE-2024-3400', vendorProject: { $evil: 1 }, product: 'PAN-OS\r\nX-Injected: 1', vulnerabilityName: 'x', dateAdded: '2024-04-12', dueDate: '2024-04-19\r\nUID:evil', knownRansomwareCampaignUse: 'Known' },
+        { cveID: 'CVE-2024-3400\r\nUID:evil', dateAdded: '2024-04-12' },
+        { cveID: 'CVE-2024-1111', dateAdded: 'yesterday' },
+        null,
+        'junk',
+      ],
+    })));
+    const rows = await fetchKevCatalog();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ cveID: 'CVE-2024-3400', vendorProject: 'Unknown', product: 'PAN-OS X-Injected: 1', dueDate: '2024-04-19' });
+  });
+
+  it('Feodo: only valid IPv4 survives; text is cleaned', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json([
+      { ip_address: '1.2.3.4', port: 443, malware: 'QakBot\n"; sid:1;', country: 'US' },
+      { ip_address: '1.2.3.4"; drop', port: 1 },
+      { ip_address: 7 },
+      { ip_address: '010.000.000.001', port: 'x', country: '<b>' },
+    ])));
+    const rows = await fetchC2Ips();
+    expect(rows.map(r => r.value)).toEqual(['1.2.3.4', '10.0.0.1']);
+    expect(rows[0].threat).toBe('QakBot "; sid:1;');
+    expect(rows[1].country).toBeUndefined();
+  });
+
+  it('DShield: normalises and de-duplicates IPs', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json([{ source: '045.010.001.200', reports: 'lots' }, { source: '45.10.1.200', reports: 3 }, { source: 'nope', reports: 1 }])));
+    const rows = await fetchAttackerIps();
+    expect(rows.map(r => [r.value, r.eventCount])).toEqual([['45.10.1.200', 0]]);
+  });
+
+  it('OpenPhish: only http(s) URLs', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => 'https://evil.example/a\njavascript:alert(1)\nhttpx://no\nhttp://u:p@x.example/\nhttp://ok.example/b' }));
+    expect((await fetchPhishingUrls(10)).map(r => r.value)).toEqual(['https://evil.example/a', 'http://ok.example/b']);
+  });
+
+  it('NVD: rejects bad ids, keeps only http(s) references, clamps scores', () => {
+    const base = { sourceIdentifier: 'x', published: '2026-01-01T00:00:00', lastModified: 'bad', descriptions: [{ lang: 'en', value: 'Desc\r\nline' }] };
+    expect(normalizeNvdCve({ cve: { ...base, id: 'CVE-1', metrics: { cvssMetricV31: [{ cvssData: { baseScore: 5, baseSeverity: 'MEDIUM', vectorString: 'CVSS:3.1/AV:N' } }] } } } as NvdCveItem)).toBeNull();
+    const rec = normalizeNvdCve({
+      cve: {
+        ...base,
+        id: 'CVE-2026-0001',
+        metrics: { cvssMetricV31: [{ cvssData: { baseScore: 99, baseSeverity: 'CRITICAL', vectorString: 'CVSS:3.1/AV:N"><script>' } }] },
+        references: [{ url: 'javascript:alert(document.domain)' }, { url: 'https://vendor.example/adv' }, { url: 42 }],
+      },
+    } as unknown as NvdCveItem)!;
+    expect(rec.references).toEqual(['https://vendor.example/adv']);
+    expect(rec.cvssScore).toBe(10);
+    expect(rec.cvssVector).toBe('');
+    expect(rec.description).toBe('Desc line');
+    expect(rec.lastModified).toBe('');
+  });
+});
+
+describe('EPSS parsing hardening', () => {
+  it('ignores non-CVE keys (incl. __proto__) and clamps values', () => {
+    const out = parseEpssResponse({ data: [{ cve: '__proto__', epss: '0.5', percentile: '0.5' }, { cve: 'CVE-2026-0001', epss: '7', percentile: '-1' }] });
+    expect(Object.keys(out)).toEqual(['CVE-2026-0001']);
+    expect(out['CVE-2026-0001']).toEqual({ epss: 1, percentile: 0 });
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
   });
 });

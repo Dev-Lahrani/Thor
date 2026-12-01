@@ -99,7 +99,9 @@ export function buildIcs(items: IcsDeadline[], now: Date = new Date()): string {
     );
   }
   lines.push('END:VCALENDAR');
-  return lines.map(icsFold).join('\r\n') + '\r\n';
+  // Last line of defence: no raw CR/LF may survive inside a content line
+  // (TEXT values are escaped above; this also covers UID/DT*/URL lines).
+  return lines.map(l => icsFold(l.replace(/[\r\n]+/g, ' '))).join('\r\n') + '\r\n';
 }
 
 /** Trigger a browser download of the calendar. */
