@@ -54,7 +54,7 @@ untrusted. Summary of the controls (details in the code comments):
 | Exports | CSV formula neutralisation (incl. leading whitespace and full-width signs); Markdown escaping of links/HTML/tables and Slack mass mentions in the SITREP; RFC 5545 escaping plus a CR/LF guard for `.ics`; single-line YAML scalars for Sigma; quote/semicolon stripping for Suricata. |
 | Paste-in triage | Linear-time indicator extraction (a quadratic regex was a ReDoS — fixed), 1 MB analysis cap, offline heuristics, pivots are links that send nothing until clicked. |
 | Local state | Every localStorage value and imported backup is re-validated on read (allow-listed keys, own-property lookups only, size caps). |
-| Browser policy | Production builds ship a strict Content-Security-Policy `<meta>` (no inline/remote script, no eval, explicit `connect-src` allow-list, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`) and `referrer: no-referrer`. The world map is vendored, not loaded from a CDN. |
+| Browser policy | Production builds ship a strict Content-Security-Policy `<meta>` (no inline/remote script, no eval, explicit `connect-src` allow-list, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`) and `referrer: no-referrer`. The world map and the IBM Plex fonts are vendored/self-hosted — no CDN or Google Fonts request, so no visitor IP or referrer goes anywhere but the threat feeds. |
 | Supply chain | CI runs with a read-only token on pinned action SHAs; `npm audit` runs in CI. |
 
 ### Deploying
