@@ -49,7 +49,8 @@ describe('buildSitrep', () => {
     const rce = { ...kev[0], vulnerabilityName: 'Acme Gateway Unauthenticated Remote Code Execution', shortDescription: '' };
     const priority = buildPriorityQueue({ kev: [rce], cves: [], epss: { 'CVE-2026-1111': { epss: 0.5, percentile: 0.99 } }, stack: parseStack('acme'), now });
     const out = buildSitrep({ now, pressure, kev, cves, iocs, priority });
-    expect(out).toContain('SSVC: **1 Act**, 0 Attend across 1 tracked vulnerabilities.');
+    expect(out).toContain('SSVC: **1 Act**, 0 Attend across 1 open vulnerabilities.');
+    expect(buildSitrep({ now, pressure, kev, cves, iocs, priority, resolved: 3 })).toContain('(3 resolved in the tracker)');
     expect(out).toContain('## SSVC: Act');
     expect(out).toContain('| CVE-2026-1111 | Acme Gate\\|way — Acme Gateway Unauthenticated Remote Code Execution | exploited, automatable, total impact, in your stack | 50.0% | 2026-07-02 |');
     expect(md).not.toContain('## SSVC: Act');

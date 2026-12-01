@@ -19,6 +19,8 @@ import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
 import { matchStack, parseStack } from '../utils/stack';
 import { buildPriorityQueue } from '../utils/ssvc';
+import { useRemediation } from '../hooks/useRemediation';
+import { isResolved } from '../utils/remediation';
 
 interface HeaderProps {
   onRefresh: () => void;
@@ -54,11 +56,14 @@ export const Header: React.FC<HeaderProps> = ({
     () => matchStack(parseStack(stackText), kevAll, cves).filter(m => m.urgency === 3).length,
     [stackText, kevAll, cves]
   );
-  // SSVC "Act" count for the Priority tab
+  // SSVC "Act" count for the Priority tab (resolved items excluded)
+  const [remediation] = useRemediation();
   const actCount = useMemo(() => {
     const items = parseStack(stackText);
-    return buildPriorityQueue({ kev, cves, epss, stack: items.length ? items : null }).filter(a => a.decision === 'act').length;
-  }, [stackText, kev, cves, epss]);
+    return buildPriorityQueue({ kev, cves, epss, stack: items.length ? items : null }).filter(
+      a => a.decision === 'act' && !isResolved(remediation, a.id),
+    ).length;
+  }, [stackText, kev, cves, epss, remediation]);
   // Statistics
   const totalEvents = events.length;
   const criticalCount = events.filter(d => d.severity === 'critical').length;

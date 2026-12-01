@@ -16,6 +16,9 @@ import {
 import { buildIcs, downloadIcs } from '../utils/ics';
 import { buildCsv } from '../utils/csv';
 import { attackFor, techniqueUrl, type AttackMapping } from '../utils/attack';
+import { useRemediation } from '../hooks/useRemediation';
+import { isResolved, statusOf, STATUS_INFO, STATUSES, type RemediationEntry, type RemediationStatus } from '../utils/remediation';
+import { formatRelativeTime } from '../utils/helpers';
 
 const DECISIONS: Decision[] = ['act', 'attend', 'track*', 'track'];
 
@@ -124,6 +127,59 @@ const AttackChips: React.FC<{ a: SsvcAssessment }> = ({ a }) => {
   );
 };
 
+const TONE_CLS: Record<(typeof STATUS_INFO)[RemediationStatus]['tone'], string> = {
+  dim: 'text-dim border-line2',
+  med: 'text-med border-med/50',
+  high: 'text-high border-high/50',
+  ok: 'text-ok border-ok/50',
+  low: 'text-low border-low/50',
+};
+
+const StatusPill: React.FC<{ status: RemediationStatus }> = ({ status }) => (
+  <span className={`font-mono text-[9.5px] uppercase tracking-wide border rounded px-1 mr-2 ${TONE_CLS[STATUS_INFO[status].tone]}`}>
+    {STATUS_INFO[status].label}
+  </span>
+);
+
+/** Status buttons + note for one CVE. The note commits on blur. */
+const RemediationEditor: React.FC<{
+  id: string;
+  entry: RemediationEntry | undefined;
+  onChange: (patch: Partial<Pick<RemediationEntry, 'status' | 'note'>>) => void;
+}> = ({ id, entry, onChange }) => {
+  const status = entry?.status ?? 'open';
+  return (
+    <div className="border border-line rounded bg-bg px-3 py-2.5 space-y-2">
+      <div className="flex items-center flex-wrap gap-1.5">
+        <span className="stat-label mr-1">Remediation</span>
+        {STATUSES.map(st => {
+          const on = st === status;
+          return (
+            <button
+              key={st}
+              onClick={() => onChange({ status: st })}
+              aria-pressed={on}
+              className={`font-mono text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded border ${on ? TONE_CLS[STATUS_INFO[st].tone] + ' bg-surface2' : 'border-transparent text-dim hover:text-ink'}`}
+            >
+              {STATUS_INFO[st].label}
+            </button>
+          );
+        })}
+        {entry && <span className="ml-auto font-mono text-[10px] text-dim">updated {formatRelativeTime(entry.updatedAt)}</span>}
+      </div>
+      <textarea
+        key={`${id}:${entry?.updatedAt ?? ''}`}
+        defaultValue={entry?.note ?? ''}
+        onBlur={e => { if (e.target.value !== (entry?.note ?? '')) onChange({ note: e.target.value }); }}
+        rows={2}
+        placeholder="Note — change ticket, compensating control, why it doesn't apply…"
+        aria-label={`Remediation note for ${id}`}
+        className="w-full resize-y bg-transparent text-xs text-ink placeholder:text-dim focus:outline-none"
+      />
+    </div>
+  );
+};
+
 const EpssCell: React.FC<{ a: SsvcAssessment; loading: boolean }> = ({ a, loading }) => {
   if (!a.epss) return <span className="font-mono text-[11px] text-dim">{loading ? '…' : '—'}</span>;
   const p = a.epss.epss;
@@ -174,34 +230,40 @@ export const PriorityPage: React.FC = () => {
     setLimit(PAGE);
   }
 
+  const [remediation, setRemediation] = useRemediation();
+  const [showResolved, setShowResolved] = useState(false);
   const queue = useMemo(() => buildPriorityQueue({ kev, cves, epss, stack }), [kev, cves, epss, stack]);
-  const counts = useMemo(() => countDecisions(queue), [queue]);
+  // Resolved items (patched / mitigated / accepted / not affected) leave the worklist
+  const active = useMemo(() => queue.filter(a => !isResolved(remediation, a.id)), [queue, remediation]);
+  const resolvedCount = queue.length - active.length;
+  const counts = useMemo(() => countDecisions(active), [active]);
   const epssLoading = queue.length > 0 && Object.keys(epss).length === 0;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return queue.filter(
+    // The expanded row stays visible after it's resolved, so it doesn't vanish mid-edit
+    return (showResolved ? queue : queue.filter(a => a.id === open || !isResolved(remediation, a.id))).filter(
       a =>
         (filter === 'all' || a.decision === filter) &&
         (!onlyStack || a.stackHits.length > 0) &&
         (!q || `${a.id} ${a.title} ${a.cve?.vendors.join(' ') ?? ''}`.toLowerCase().includes(q)),
     );
-  }, [queue, filter, onlyStack, query]);
+  }, [queue, remediation, open, showResolved, filter, onlyStack, query]);
 
   const deadlines = useMemo(
     () =>
-      queue
+      active
         .filter(a => a.kev && (a.decision === 'act' || a.decision === 'attend') && a.due?.state !== 'overdue')
         .map(a => ({
           kev: a.kev!,
           note: `SSVC: ${DECISION_INFO[a.decision].label}${a.stackHits.length ? ` · in your stack: ${a.stackHits.join(', ')}` : ''}`,
         })),
-    [queue],
+    [active],
   );
 
   const exportCsv = () => {
     const csv = buildCsv(
-      ['Decision', 'CVE', 'Title', 'Exploitation', 'Automatable', 'Technical impact', 'Mission', 'EPSS', 'CVSS', 'KEV due', 'Inferred'],
+      ['Decision', 'CVE', 'Title', 'Exploitation', 'Automatable', 'Technical impact', 'Mission', 'EPSS', 'CVSS', 'KEV due', 'Inferred', 'Status', 'Note'],
       shown.map(a => [
         DECISION_INFO[a.decision].label,
         a.id,
@@ -214,6 +276,8 @@ export const PriorityPage: React.FC = () => {
         a.cve ? a.cve.cvssScore.toFixed(1) : '',
         a.kev?.dueDate ?? '',
         a.inferred ? 'yes' : 'no',
+        STATUS_INFO[statusOf(remediation, a.id)].label,
+        remediation[a.id]?.note ?? '',
       ]),
     );
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -295,6 +359,10 @@ export const PriorityPage: React.FC = () => {
           <input type="checkbox" checked={onlyStack} disabled={!stack} onChange={e => setOnlyStack(e.target.checked)} className="accent-[#e8711f]" />
           Only my stack
         </label>
+        <label className={`flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wide cursor-pointer select-none ${resolvedCount ? 'text-muted' : 'text-dim'}`}>
+          <input type="checkbox" checked={showResolved} disabled={!resolvedCount} onChange={e => setShowResolved(e.target.checked)} className="accent-[#e8711f]" />
+          Show resolved ({resolvedCount})
+        </label>
         {!stack && <span className="font-mono text-[10px] text-dim">· declare a stack in Stack Watch to weigh mission impact</span>}
         <div className="ml-auto flex items-center gap-2">
           <button onClick={() => downloadIcs(buildIcs(deadlines), 'thor-priority-deadlines.ics')} disabled={!deadlines.length} className="btn-secondary !py-1.5 flex items-center gap-1.5 disabled:opacity-40" title="Upcoming KEV due dates for Act/Attend items">
@@ -326,7 +394,7 @@ export const PriorityPage: React.FC = () => {
             const isOpen = open === a.id;
             const due = dueLabel(a);
             return (
-              <div key={a.id} className="border-b border-line last:border-b-0" style={{ boxShadow: `inset 2px 0 0 ${st.color}` }}>
+              <div key={a.id} className={`border-b border-line last:border-b-0 ${isResolved(remediation, a.id) && !isOpen ? 'opacity-55' : ''}`} style={{ boxShadow: `inset 2px 0 0 ${st.color}` }}>
                 <button
                   onClick={() => setOpen(isOpen ? null : a.id)}
                   aria-expanded={isOpen}
@@ -341,6 +409,7 @@ export const PriorityPage: React.FC = () => {
                     {a.kev?.knownRansomwareCampaignUse === 'Known' && <span className="ml-1.5 text-[9px] text-crit border border-crit/40 rounded px-1">RW</span>}
                   </span>
                   <span className="text-xs text-ink truncate max-md:col-span-2" title={a.title}>
+                    {statusOf(remediation, a.id) !== 'open' && <StatusPill status={statusOf(remediation, a.id)} />}
                     {a.stackHits.length > 0 && <span className="font-mono text-[9.5px] uppercase text-accent border border-accent-soft rounded px-1 mr-2">stack</span>}
                     {a.title}
                   </span>
@@ -352,6 +421,7 @@ export const PriorityPage: React.FC = () => {
                   <div className="px-4 pb-4 pt-1 bg-surface2 space-y-3">
                     <DecisionPath a={a} />
                     <AttackChips a={a} />
+                    <RemediationEditor id={a.id} entry={remediation[a.id]} onChange={patch => setRemediation(a.id, patch)} />
                     <div className="flex flex-wrap items-start gap-x-6 gap-y-2 text-[11px]">
                       {a.kev && (
                         <p className="text-muted flex-1 min-w-[260px]">

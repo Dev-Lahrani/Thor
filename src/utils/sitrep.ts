@@ -22,6 +22,8 @@ export interface SitrepInput {
   stack?: StackMatch[];
   /** SSVC priority queue; its 'Act' items get their own section */
   priority?: SsvcAssessment[];
+  /** How many queue items the remediation tracker marks resolved (already excluded from `priority`) */
+  resolved?: number;
 }
 
 const DAY = 86_400_000;
@@ -35,7 +37,7 @@ function md(text: string): string {
   return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
 }
 
-export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack, priority }: SitrepInput): string {
+export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack, priority, resolved = 0 }: SitrepInput): string {
   const out: string[] = [];
   const level = pressure.level.toUpperCase();
   const delta = diff?.scoreDelta ? ` (${diff.scoreDelta > 0 ? '▲' : '▼'}${Math.abs(diff.scoreDelta)} since last brief)` : '';
@@ -65,7 +67,7 @@ export function buildSitrep({ now, pressure, kev, cves, iocs, diff, stack, prior
     );
   }
   const act = (priority ?? []).filter(a => a.decision === 'act');
-  if (priority) out.push(`- SSVC: **${act.length} Act**, ${priority.filter(a => a.decision === 'attend').length} Attend across ${priority.length} tracked vulnerabilities.`);
+  if (priority) out.push(`- SSVC: **${act.length} Act**, ${priority.filter(a => a.decision === 'attend').length} Attend across ${priority.length} open vulnerabilities${resolved ? ` (${resolved} resolved in the tracker)` : ''}.`);
   out.push(`- ${crit.length} critical (CVSS 9+) CVEs published in the last 3 days.`);
   out.push(`- ${c2.length} active botnet C2 server${c2.length === 1 ? '' : 's'} tracked by Feodo.`);
   if (diff?.since && diff.newKev.length + diff.newCves.length + diff.newC2.length + diff.goneC2.length > 0) {

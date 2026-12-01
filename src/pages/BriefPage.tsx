@@ -10,6 +10,8 @@ import { useStackText } from '../hooks/useStack';
 import { KevPulse } from '../components/KevPulse';
 import { AttackMatrix } from '../components/AttackMatrix';
 import { buildPriorityQueue } from '../utils/ssvc';
+import { useRemediation } from '../hooks/useRemediation';
+import { isResolved } from '../utils/remediation';
 
 const LEVEL_STYLE: Record<PressureLevel, { text: string; bg: string; label: string; color: string }> = {
   low: { text: 'text-low', bg: 'bg-low', label: 'Low', color: 'var(--color-low)' },
@@ -50,10 +52,13 @@ export const BriefPage: React.FC = () => {
   }, [kev, diff.newKev]);
   const stack = useMemo(() => matchStack(parseStack(stackText), kevAll, cves), [stackText, kevAll, cves]);
 
-  const priority = useMemo(() => {
+  const [remediation] = useRemediation();
+  const { priority, resolved } = useMemo(() => {
     const items = parseStack(stackText);
-    return buildPriorityQueue({ kev, cves, epss, stack: includeStack && items.length ? items : null, now: lastUpdated ?? undefined });
-  }, [kev, cves, epss, stackText, includeStack, lastUpdated]);
+    const all = buildPriorityQueue({ kev, cves, epss, stack: includeStack && items.length ? items : null, now: lastUpdated ?? undefined });
+    const open = all.filter(a => !isResolved(remediation, a.id));
+    return { priority: open, resolved: all.length - open.length };
+  }, [kev, cves, epss, stackText, includeStack, lastUpdated, remediation]);
 
   const sitrep = useMemo(
     () =>
@@ -66,8 +71,9 @@ export const BriefPage: React.FC = () => {
         diff,
         stack: includeStack ? stack : undefined,
         priority,
+        resolved,
       }),
-    [lastUpdated, pressure, kev, cves, iocs, diff, stack, includeStack, priority],
+    [lastUpdated, pressure, kev, cves, iocs, diff, stack, includeStack, priority, resolved],
   );
 
   const copySitrep = async () => {
