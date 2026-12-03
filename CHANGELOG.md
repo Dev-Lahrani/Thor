@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     them with the live CISA KEV catalog, ransomware use included. One click
     adds a product to Stack Watch.
   - **Copy report** as Markdown.
+- **SOC wall / TV mode** (`/tv`): chrome-less, auto-cycling big-screen view:
+  live map, Threat Pressure Index, exploited this week, KEV pulse, botnet C2
+  families, plus a live KEV/C2 ticker. ←/→ slide, Space pause, F fullscreen,
+  Esc exit.
 - `/.well-known/security.txt` (RFC 9116) pointing to private vulnerability
   reporting.
 

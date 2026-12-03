@@ -110,7 +110,10 @@ into a single live dashboard you can run in 30 seconds:
 - Runs as a Cloudflare Pages Function (`functions/api/recon.js`). On other
   static hosts the page explains that the backend isn't available.
 
-### 🎯 Priority (`/priority`)
+### 📺 SOC wall / TV mode
+Open [`/tv`](https://thor.packetghost.tech/tv) on the office screen: a chrome-less view that cycles every 20 s through the live threat map, the Threat Pressure Index, what was exploited this week, the 12-month KEV pulse and active botnet C2 families, with a live KEV/C2 ticker. `←/→` changes slide, `Space` pauses, `F` goes fullscreen, `Esc` exits.
+
+## 🎯 Priority (`/priority`)
 - **SSVC patch queue** — recent KEV entries and fresh NVD CVEs merged and ranked
   **Act → Attend → Track\* → Track** (then overdue, EPSS, CVSS), modelled on the
   CISA SSVC tree:

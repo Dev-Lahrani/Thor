@@ -1,4 +1,4 @@
-import { StrictMode, lazy } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 // Self-hosted IBM Plex (latin subset): no request to Google Fonts, so no
@@ -25,6 +25,7 @@ const StackPage = lazy(() => import('./pages/StackPage').then(m => ({ default: m
 const BriefPage = lazy(() => import('./pages/BriefPage').then(m => ({ default: m.BriefPage })))
 const PriorityPage = lazy(() => import('./pages/PriorityPage').then(m => ({ default: m.PriorityPage })))
 const VendorsPage = lazy(() => import('./pages/VendorsPage').then(m => ({ default: m.VendorsPage })))
+const TvPage = lazy(() => import('./pages/TvPage').then(m => ({ default: m.TvPage })))
 const ReconPage = lazy(() => import('./pages/ReconPage').then(m => ({ default: m.ReconPage })))
 
 createRoot(document.getElementById('root')!).render(
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <ThreatProvider>
         <Routes>
+          <Route path="/tv" element={<Suspense fallback={null}><TvPage /></Suspense>} />
           <Route element={<Layout />}>
             <Route path="/" element={<MapView />} />
             <Route path="/vulnerabilities" element={<VulnerabilitiesPage />} />
