@@ -9,13 +9,13 @@
 // Safety: the domain is validated as a public DNS name (no IP literals, no
 // single-label or internal names). Only the three fixed services above are
 // contacted, and the only request to the target is the single GET above.
-// Results are edge-cached per domain for an hour, so the endpoint can't be
+// Complete results are edge-cached per domain for an hour, so the endpoint can't be
 // used to hammer a target. Mirrors the validation in src/utils/recon.ts.
 
 const TIMEOUT_MS = 8000;
 const CRT_TIMEOUT_MS = 15000;
 const MAX_SUBDOMAINS = 200;
-const MAX_CRT_BYTES = 6 * 1024 * 1024;
+const MAX_CRT_BYTES = 3 * 1024 * 1024;
 const CACHE_TTL_S = 3600;
 
 const BLOCKED_SUFFIXES = ['.local', '.localhost', '.internal', '.lan', '.home', '.corp', '.arpa', '.test', '.invalid', '.example'];
@@ -74,7 +74,7 @@ async function scanDns(domain) {
 }
 
 async function scanCt(domain) {
-  const res = await timed(`https://crt.sh/?q=${encodeURIComponent('%.' + domain)}&output=json&exclude=expired`, {
+  const res = await timed(`https://crt.sh/?q=${encodeURIComponent('%.' + domain)}&output=json&exclude=expired&deduplicate=Y`, {
     headers: { accept: 'application/json', 'user-agent': 'Thor-CTI-dashboard' },
   }, CRT_TIMEOUT_MS);
   if (!res.ok) throw new Error(`crt.sh ${res.status}`);
@@ -141,11 +141,14 @@ export async function onRequestGet({ request }) {
   }
 
   const [ct, dns, http] = await Promise.all([settle(scanCt(domain)), settle(scanDns(domain)), settle(scanHttp(domain))]);
+  // Only complete results are cached: crt.sh is often slow, and a cached
+  // timeout would stop the user from simply retrying a minute later.
+  const complete = ct.ok && dns.ok;
   const res = json(
     { domain, scannedAt: new Date().toISOString(), ct, dns, http },
     200,
-    { 'cache-control': `public, max-age=${CACHE_TTL_S}` },
+    { 'cache-control': complete ? `public, max-age=${CACHE_TTL_S}` : 'no-store' },
   );
-  if (cache && dns.ok) await cache.put(cacheKey, res.clone());
+  if (cache && complete) await cache.put(cacheKey, res.clone());
   return res;
 }
