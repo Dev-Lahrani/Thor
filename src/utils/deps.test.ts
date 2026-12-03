@@ -120,7 +120,7 @@ describe('/api/deps function', () => {
     const s = summarise({
       id: 'GHSA-1', summary: 'Bad  thing', aliases: ['CVE-2021-1'], database_specific: { severity: 'MODERATE' },
       affected: [
-        { package: { name: 'ours' }, ranges: [{ events: [{ introduced: '0' }, { fixed: '1.2.3' }] }] },
+        { package: { name: 'Ours' }, ranges: [{ events: [{ introduced: '0' }, { fixed: '1.2.3' }] }] },
         { package: { name: 'theirs' }, ranges: [{ events: [{ fixed: '9.9.9' }] }] },
       ],
     }, new Set(['ours']));

@@ -54,7 +54,7 @@ export function summarise(v, depNames) {
   const sev = typeof v.database_specific?.severity === 'string' ? v.database_specific.severity.toUpperCase() : undefined;
   const fixed = new Set();
   for (const a of Array.isArray(v.affected) ? v.affected : []) {
-    if (depNames && a?.package?.name && !depNames.has(a.package.name)) continue;
+    if (depNames && a?.package?.name && !depNames.has(String(a.package.name).toLowerCase())) continue;
     for (const r of Array.isArray(a?.ranges) ? a.ranges : [])
       for (const e of Array.isArray(r?.events) ? r.events : []) if (typeof e?.fixed === 'string' && e.fixed.length < 64) fixed.add(e.fixed);
   }
@@ -142,7 +142,7 @@ export async function onRequestPost({ request }) {
     vulnIds: (batch?.results?.[i]?.vulns ?? []).map(v => String(v?.id || '')).filter(id => /^[A-Za-z0-9._:-]{3,64}$/.test(id)),
   }));
   const allIds = [...new Set(results.flatMap(r => r.vulnIds))];
-  const depNames = new Set(deps.map(depName).filter(Boolean));
+  const depNames = new Set(deps.map(depName).filter(Boolean).map(n => n.toLowerCase()));
 
   const vulns = {};
   const detailIds = pickDetails(results.map(r => r.vulnIds), MAX_DETAILS);
