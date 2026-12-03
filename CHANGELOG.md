@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     them with the live CISA KEV catalog, ransomware use included. One click
     adds a product to Stack Watch.
   - **Copy report** as Markdown.
+- **Subscribe to your stack** (`/watch/kev.ics`, `/watch/kev.rss`): a live
+  calendar of CISA BOD 22-01 patch deadlines (reminder the day before) and an
+  RSS feed of newly exploited CVEs, filtered to your stack. Works with Google
+  Calendar, Outlook, Apple Calendar, Slack `/feed` and Feedly; no account, the
+  stack lives only in the URL. Copy the links from Stack Watch.
 - **SOC wall / TV mode** (`/tv`): chrome-less, auto-cycling big-screen view:
   live map, Threat Pressure Index, exploited this week, KEV pulse, botnet C2
   families, plus a live KEV/C2 ticker. ←/→ slide, Space pause, F fullscreen,

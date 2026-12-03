@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck, BellRing, BellOff, CalendarPlus, Link2, Check, Download } from 'lucide-react';
+import { Layers, Skull, ChevronRight, ExternalLink, ShieldCheck, BellRing, BellOff, CalendarPlus, Link2, Check, Download, Rss } from 'lucide-react';
 import { useThreat } from '../context/ThreatContext';
 import { useStackText } from '../hooks/useStack';
 import { matchStack, parseStack, MAX_STACK_ITEMS, STACK_ALERTS_KEY, type StackMatch } from '../utils/stack';
@@ -9,6 +9,7 @@ import { kevDueStatus } from '../utils/kev';
 import { formatRelativeTime } from '../utils/helpers';
 import { buildIcs, downloadIcs } from '../utils/ics';
 import { decodeStackFragment, encodeStackFragment, mergeStacks } from '../utils/workspace';
+import { feedUrl } from '../utils/feedUrl';
 
 const PRESETS: Array<{ label: string; lines: string[] }> = [
   { label: 'Edge / VPN', lines: ['fortinet fortios', 'ivanti connect secure', 'citrix netscaler', 'palo alto networks pan-os', 'cisco adaptive security appliance', 'sonicwall'] },
@@ -76,6 +77,19 @@ export const StackPage: React.FC = () => {
         .map(k => ({ kev: k, note: `In your stack: ${m.item.raw}` })),
     );
   }, [matches]);
+
+  // Subscription URLs served by the /watch Pages Function
+  const [feedCopied, setFeedCopied] = useState<'ics' | 'rss' | null>(null);
+  const copyFeed = async (kind: 'ics' | 'rss') => {
+    const url = feedUrl(window.location.origin, kind, items.map(i => i.raw));
+    try {
+      await navigator.clipboard.writeText(url);
+      setFeedCopied(kind);
+      setTimeout(() => setFeedCopied(null), 2000);
+    } catch {
+      window.prompt('Copy this URL', url);
+    }
+  };
 
   const addPreset = (lines: string[]) => {
     const existing = new Set(items.map(i => i.raw.toLowerCase()));
@@ -183,6 +197,30 @@ export const StackPage: React.FC = () => {
             >
               .ics
             </button>
+          </div>
+          <div className="panel px-4 py-3 flex items-center gap-3">
+            <Rss className={`w-4 h-4 shrink-0 ${items.length ? 'text-accent' : 'text-dim'}`} />
+            <div className="flex-1 min-w-0">
+              <div className="text-xs text-ink">Subscribe: always up to date</div>
+              <div className="text-[11px] text-dim">
+                {items.length
+                  ? 'A live calendar of patch deadlines, or an RSS feed of new exploited CVEs for your stack. Works with Google Calendar, Outlook, Slack /feed and Feedly. Your stack list is in the URL and nothing is stored.'
+                  : 'Add your stack to get a live calendar and RSS feed'}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1 shrink-0">
+              {(['ics', 'rss'] as const).map(kind => (
+                <button
+                  key={kind}
+                  onClick={() => void copyFeed(kind)}
+                  disabled={items.length === 0}
+                  className="font-mono text-[10.5px] uppercase tracking-wide px-2.5 py-1 rounded border border-line text-muted hover:text-ink disabled:opacity-40 inline-flex items-center gap-1"
+                >
+                  {feedCopied === kind ? <Check className="w-3 h-3 text-ok" /> : null}
+                  {kind === 'ics' ? 'Calendar' : 'RSS'}
+                </button>
+              ))}
+            </div>
           </div>
           <div>
             <span className="stat-label block mb-2">Quick add</span>

@@ -110,6 +110,14 @@ into a single live dashboard you can run in 30 seconds:
 - Runs as a Cloudflare Pages Function (`functions/api/recon.js`). On other
   static hosts the page explains that the backend isn't available.
 
+### 📅 Subscribe to your stack
+On **Stack Watch**, copy a **Calendar** or **RSS** link. Your calendar app then always shows the CISA patch deadline (with a reminder the day before) for every exploited CVE that touches your products, and your feed reader or Slack channel (`/feed subscribe <url>`) gets each new one as it lands. There's no account, and the stack list lives only in the URL:
+
+```
+webcal://thor.packetghost.tech/watch/kev.ics?stack=fortinet,citrix netscaler,microsoft exchange
+https://thor.packetghost.tech/watch/kev.rss?stack=ivanti,palo alto networks pan-os
+```
+
 ### 📺 SOC wall / TV mode
 Open [`/tv`](https://thor.packetghost.tech/tv) on the office screen: a chrome-less view that cycles every 20 s through the live threat map, the Threat Pressure Index, what was exploited this week, the 12-month KEV pulse and active botnet C2 families, with a live KEV/C2 ticker. `←/→` changes slide, `Space` pauses, `F` goes fullscreen, `Esc` exits.
 
