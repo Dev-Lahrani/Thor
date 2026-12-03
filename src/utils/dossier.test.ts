@@ -73,8 +73,11 @@ describe('/api/osv function', () => {
   const call = (q: string) => onRequestGet({ request: new Request(`https://t/api/osv?id=${q}`) });
 
   it('extracts packages and fixed versions', () => {
-    expect(packagesOf({ affected: [{ package: { ecosystem: 'PyPI', name: 'django' }, ranges: [{ events: [{ introduced: '0' }, { fixed: '3.2.1' }] }] }, { package: {} }] }))
-      .toEqual([{ ecosystem: 'PyPI', name: 'django', fixed: ['3.2.1'] }]);
+    expect(packagesOf({ affected: [
+      { package: { ecosystem: 'PyPI', name: 'django' }, ranges: [{ events: [{ introduced: '0' }, { fixed: '3.2.1' }] }] },
+      { package: { ecosystem: 'PyPI', name: 'django' }, ranges: [{ events: [{ introduced: '4.0' }, { fixed: '4.0.2' }] }] },
+      { package: {} },
+    ] })).toEqual([{ ecosystem: 'PyPI', name: 'django', fixed: ['3.2.1', '4.0.2'] }]);
   });
 
   it('follows aliases and returns only records with package data', async () => {

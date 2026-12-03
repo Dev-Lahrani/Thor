@@ -77,7 +77,13 @@ export const CvePage: React.FC = () => {
   };
 
   const packages = d?.osv.flatMap(a => a.packages.map(p => ({ ...p, advisory: a.id }))) ?? [];
-  const uniquePkgs = [...new Map(packages.map(p => [`${p.ecosystem}|${p.name}`, p])).values()];
+  // Merge the same package across advisories (CVE record + GHSA alias)
+  const uniquePkgs = [...packages.reduce((m, p) => {
+    const k = `${p.ecosystem}|${p.name}`;
+    const prev = m.get(k);
+    m.set(k, prev ? { ...prev, fixed: [...new Set([...prev.fixed, ...p.fixed])] } : p);
+    return m;
+  }, new Map<string, (typeof packages)[number]>()).values()];
 
   return (
     <div className="h-full overflow-y-auto p-6 space-y-5">

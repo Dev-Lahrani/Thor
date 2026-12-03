@@ -37,19 +37,20 @@ async function get(id) {
   }
 }
 
-/** Packages + fixed versions from one OSV record. */
+/** Packages + fixed versions from one OSV record (one entry per package). */
 export function packagesOf(v) {
-  const out = [];
+  const byKey = new Map();
   for (const a of Array.isArray(v?.affected) ? v.affected : []) {
     const eco = a?.package?.ecosystem;
     const name = a?.package?.name;
     if (typeof eco !== 'string' || typeof name !== 'string' || name.length > 214) continue;
-    const fixed = new Set();
+    const key = `${eco}|${name}`;
+    const entry = byKey.get(key) ?? { ecosystem: eco.slice(0, 40), name, fixed: new Set() };
     for (const r of Array.isArray(a.ranges) ? a.ranges : [])
-      for (const e of Array.isArray(r?.events) ? r.events : []) if (typeof e?.fixed === 'string' && e.fixed.length < 64) fixed.add(e.fixed);
-    out.push({ ecosystem: eco.slice(0, 40), name, fixed: [...fixed].slice(0, 8) });
+      for (const e of Array.isArray(r?.events) ? r.events : []) if (typeof e?.fixed === 'string' && e.fixed.length < 64) entry.fixed.add(e.fixed);
+    byKey.set(key, entry);
   }
-  return out;
+  return [...byKey.values()].map(e => ({ ...e, fixed: [...e.fixed].slice(0, 8) }));
 }
 
 export async function onRequestGet({ request }) {
