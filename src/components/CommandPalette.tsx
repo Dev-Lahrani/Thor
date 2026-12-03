@@ -26,6 +26,7 @@ const PAGES: Array<{ to: string; label: string; hint: string; keywords: string }
   { to: '/brief', label: 'Brief', hint: 'Pressure index & SITREP', keywords: 'sitrep report pressure 7' },
   { to: '/priority', label: 'Priority', hint: 'SSVC patch queue', keywords: 'ssvc epss patch queue act attend remediation 8' },
   { to: '/vendors', label: 'Vendors', hint: 'Who keeps getting exploited', keywords: 'scorecard leaderboard trend 9' },
+  { to: '/recon', label: 'Exposure Scan', hint: 'Your domain as an attacker sees it', keywords: 'recon domain subdomain ct dns spf dmarc headers attack surface' },
 ];
 
 const GROUP_ICON: Record<PaletteEntry['group'], LucideIcon> = {

@@ -25,6 +25,7 @@ const StackPage = lazy(() => import('./pages/StackPage').then(m => ({ default: m
 const BriefPage = lazy(() => import('./pages/BriefPage').then(m => ({ default: m.BriefPage })))
 const PriorityPage = lazy(() => import('./pages/PriorityPage').then(m => ({ default: m.PriorityPage })))
 const VendorsPage = lazy(() => import('./pages/VendorsPage').then(m => ({ default: m.VendorsPage })))
+const ReconPage = lazy(() => import('./pages/ReconPage').then(m => ({ default: m.ReconPage })))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -41,6 +42,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/brief" element={<BriefPage />} />
             <Route path="/priority" element={<PriorityPage />} />
             <Route path="/vendors" element={<VendorsPage />} />
+            <Route path="/recon" element={<ReconPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

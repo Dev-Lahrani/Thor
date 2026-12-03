@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.0] - 2026-12-03
+
+### Added
+- **Exposure Scan (`/recon`)**: point Thor at a domain and see it the way an
+  attacker does, in one passive, key-free pass:
+  - **Attack surface**: every hostname with an unexpired certificate in public
+    Certificate Transparency logs (crt.sh), newest first.
+  - **DNS & mail posture**: SPF, DMARC policy, DNSSEC, CAA → letter grade with
+    the reason for every point lost.
+  - **Edge posture**: HSTS, CSP, clickjacking, nosniff, Referrer/Permissions
+    policy and version leaks from one HTTPS GET → letter grade.
+  - **Exposed tech → exploited CVEs**: response headers and cookie names
+    fingerprint edge products (F5 BIG-IP, Citrix NetScaler, Fortinet, Ivanti,
+    GlobalProtect, Exchange/OWA, IIS, Tomcat, Confluence, Jenkins, …) and join
+    them with the live CISA KEV catalog, ransomware use included. One click
+    adds a product to Stack Watch.
+  - **Copy report** as Markdown.
+- Backend: `functions/api/recon.js` (Cloudflare Pages Function). Strict
+  public-hostname validation, fixed upstreams only, one GET to the target
+  without following redirects or reading the body, 1 h edge cache per domain.
+
 ## [3.5.3] - 2026-12-03
 
 ### Added

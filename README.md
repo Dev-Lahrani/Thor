@@ -8,10 +8,13 @@ Real-time map of actively exploited vulnerabilities, botnet C2 servers, attack
 sources, phishing infrastructure, and data breaches — in a sharp, briefing-room
 style interface. No API keys. No accounts. No telemetry.
 
+### 🌐 [**Open the live dashboard → thor.packetghost.tech**](https://thor.packetghost.tech)
+
+[![Live](https://img.shields.io/badge/live-thor.packetghost.tech-e8711f?logo=cloudflare&logoColor=white)](https://thor.packetghost.tech)
 [![CI](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Tests](https://img.shields.io/badge/tests-175%20passing-success)](#-development)
+[![Tests](https://img.shields.io/badge/tests-237%20passing-success)](#-development)
 [![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
@@ -95,6 +98,17 @@ into a single live dashboard you can run in 30 seconds:
 | ![HIBP breach catalog](docs/screenshots/breaches.png) | *3D globe view with the same live signals* |
 
 ## ✨ Features
+
+### 📡 Exposure Scan (`/recon`)
+- **Your domain as an attacker sees it**: enter a domain and get, in one
+  passive pass with no API keys, the hostnames exposed by Certificate
+  Transparency logs, an SPF/DMARC/DNSSEC/CAA grade, an edge security-header
+  grade, and the edge products your servers advertise, joined with CISA KEV
+  ("your edge runs F5 BIG-IP: 20 exploited CVEs, 6 used by ransomware").
+- **Add to my stack** turns a finding into a Stack Watch alert; **Copy report**
+  gives a Markdown write-up.
+- Runs as a Cloudflare Pages Function (`functions/api/recon.js`). On other
+  static hosts the page explains that the backend isn't available.
 
 ### 🎯 Priority (`/priority`)
 - **SSVC patch queue** — recent KEV entries and fresh NVD CVEs merged and ranked
@@ -225,6 +239,8 @@ into a single live dashboard you can run in 30 seconds:
 - Stalled feeds time out (20s) instead of blocking the dashboard
 
 ## 🚀 Quick start
+
+**Just want to use it?** Open **[thor.packetghost.tech](https://thor.packetghost.tech)**: nothing to install. Every push to `main` deploys there automatically (Cloudflare Pages).
 
 **Prerequisites:** Node.js 22.22+, npm
 

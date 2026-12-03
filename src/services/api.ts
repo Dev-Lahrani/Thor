@@ -904,3 +904,21 @@ export async function fetchThreatFeeds(): Promise<ThreatFeedResult> {
 
   return { events, cves, kev, kevAll, iocs, breaches, feedStatus };
 }
+
+// ------------------------------------------------------------
+// Exposure Scan (same-origin Pages Function: functions/api/recon.js)
+// ------------------------------------------------------------
+
+export async function fetchRecon(domain: string): Promise<import('../utils/recon').ReconResult> {
+  const res = await timedFetch(`/api/recon?domain=${encodeURIComponent(domain)}`, 40_000);
+  const ct = res.headers.get('content-type') ?? '';
+  if (!ct.includes('json')) {
+    throw new Error('The scan backend is not available here. It runs as a Cloudflare Pages Function (deployed site or `wrangler pages dev`).');
+  }
+  const body = (await res.json()) as unknown;
+  if (!res.ok) {
+    const msg = (body as { error?: unknown })?.error;
+    throw new Error(typeof msg === 'string' ? msg.slice(0, 200) : `Scan failed (${res.status})`);
+  }
+  return body as import('../utils/recon').ReconResult;
+}
