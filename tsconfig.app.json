@@ -14,6 +14,9 @@
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
+    /* Pages Functions are imported in tests as @fn/…; their type stubs live
+       outside functions/ because wrangler bundles every .ts there */
+    "paths": { "@fn/*": ["./typings/functions/*"] },
     "jsx": "react-jsx",
 
     /* Linting */
@@ -24,5 +27,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"]
+  "include": ["src", "typings"]
 }

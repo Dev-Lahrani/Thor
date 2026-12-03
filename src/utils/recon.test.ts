@@ -4,7 +4,7 @@ import {
   fingerprint, gradeDns, gradeHeaders, letter, matchKev, normalizeDomain, reconMarkdown,
   type ReconDns, type ReconHttp, type ReconResult,
 } from './recon';
-import { isPublicIp, normalizeDomain as fnNormalize } from '../../functions/api/recon.js';
+import { isPublicIp, normalizeDomain as fnNormalize } from '@fn/api/recon.js';
 
 const kev = (cveID: string, vendorProject: string, product: string, rw = false, dateAdded = '2026-01-01'): KevEntry => ({
   cveID, vendorProject, product, vulnerabilityName: `${vendorProject} ${product} bug`, dateAdded,

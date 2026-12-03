@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KevEntry } from '../types';
-import { buildIcs, buildRss, foldLine, kevMatchesItem as fnMatch, parseStackParam, selectKev, stackLabel, xml } from '../../functions/watch/_watch.js';
-import { onRequestGet } from '../../functions/watch/[file].js';
+import { buildIcs, buildRss, foldLine, kevMatchesItem as fnMatch, parseStackParam, selectKev, stackLabel, xml } from '@fn/watch/_watch.js';
+import { onRequestGet } from '@fn/watch/[file].js';
 import { kevMatchesItem, parseStack } from './stack';
 
 const kev = (cveID: string, vendorProject: string, product: string, dateAdded: string, rw = false): KevEntry => ({
