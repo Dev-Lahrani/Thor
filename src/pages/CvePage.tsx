@@ -21,6 +21,7 @@ export const CvePage: React.FC = () => {
   const [input, setInput] = useState(id);
   const [state, setState] = useState<{ id: string; dossier?: Omit<Dossier, 'kev'>; error?: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [allProducts, setAllProducts] = useState(false);
 
   useEffect(() => {
     if (!valid) return;
@@ -163,7 +164,7 @@ export const CvePage: React.FC = () => {
               <div className="px-4 py-3 space-y-3">
                 {d.products.length > 0 && (
                   <ul className="flex flex-wrap gap-1.5">
-                    {d.products.map(p => (
+                    {(allProducts ? d.products : d.products.slice(0, 12)).map(p => (
                       <li key={p}>
                         <button
                           onClick={() => addToStack(p)}
@@ -174,6 +175,13 @@ export const CvePage: React.FC = () => {
                         </button>
                       </li>
                     ))}
+                    {d.products.length > 12 && (
+                      <li>
+                        <button onClick={() => setAllProducts(v => !v)} className="font-mono text-[10.5px] px-2 py-0.5 text-accent hover:underline">
+                          {allProducts ? 'show fewer' : `+${d.products.length - 12} more`}
+                        </button>
+                      </li>
+                    )}
                   </ul>
                 )}
                 {uniquePkgs.length > 0 && (
