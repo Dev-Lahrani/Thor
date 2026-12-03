@@ -922,3 +922,22 @@ export async function fetchRecon(domain: string): Promise<import('../utils/recon
   }
   return body as import('../utils/recon').ReconResult;
 }
+
+export async function fetchDepsScan(deps: import('../utils/deps').Dep[]): Promise<import('../utils/deps').DepsResponse> {
+  const res = await fetch('/api/deps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ deps }),
+    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(45_000) : undefined,
+  });
+  const ct = res.headers.get('content-type') ?? '';
+  if (!ct.includes('json')) {
+    throw new Error('The scan backend is not available here. It runs as a Cloudflare Pages Function (deployed site or `wrangler pages dev`).');
+  }
+  const body = (await res.json()) as unknown;
+  if (!res.ok) {
+    const msg = (body as { error?: unknown })?.error;
+    throw new Error(typeof msg === 'string' ? msg.slice(0, 200) : `Scan failed (${res.status})`);
+  }
+  return body as import('../utils/deps').DepsResponse;
+}

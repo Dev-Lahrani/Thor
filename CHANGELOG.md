@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     them with the live CISA KEV catalog, ransomware use included. One click
     adds a product to Stack Watch.
   - **Copy report** as Markdown.
+- **Dependency Scan** (`/deps`): drop a lockfile or SBOM (package-lock,
+  package.json, requirements.txt, Pipfile.lock, go.sum/go.mod, Cargo.lock,
+  Gemfile.lock, composer.lock, CycloneDX or SPDX JSON). Packages are parsed in
+  the browser and checked against OSV.dev by a Pages Function
+  (`functions/api/deps.js`). Results are ranked by CISA KEV, then EPSS, then
+  severity, with upgrade targets and a Markdown report. Advisory lookups are
+  spread round-robin across packages to stay within the 50-subrequest limit.
 - **Subscribe to your stack** (`/watch/kev.ics`, `/watch/kev.rss`): a live
   calendar of CISA BOD 22-01 patch deadlines (reminder the day before) and an
   RSS feed of newly exploited CVEs, filtered to your stack. Works with Google

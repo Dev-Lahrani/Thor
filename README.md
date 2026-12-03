@@ -110,6 +110,9 @@ into a single live dashboard you can run in 30 seconds:
 - Runs as a Cloudflare Pages Function (`functions/api/recon.js`). On other
   static hosts the page explains that the backend isn't available.
 
+### 📦 Dependency Scan (`/deps`)
+Drop a `package-lock.json`, `requirements.txt`, `go.sum`, `Cargo.lock`, `Gemfile.lock`, `composer.lock`, `Pipfile.lock` or a CycloneDX/SPDX SBOM onto the page. Thor checks every package against [OSV.dev](https://osv.dev), then ranks the results the way an attacker would pick them: **exploited in the wild (CISA KEV) first, then likely next (EPSS)**, then severity, each with the version to upgrade to. A scanner tells you that you have 80 CVEs; Thor tells you which 2 are being used against people right now. The file is parsed in your browser and only package names and versions are sent.
+
 ### 📅 Subscribe to your stack
 On **Stack Watch**, copy a **Calendar** or **RSS** link. Your calendar app then always shows the CISA patch deadline (with a reminder the day before) for every exploited CVE that touches your products, and your feed reader or Slack channel (`/feed subscribe <url>`) gets each new one as it lands. There's no account, and the stack list lives only in the URL:
 

@@ -27,6 +27,7 @@ const PAGES: Array<{ to: string; label: string; hint: string; keywords: string }
   { to: '/priority', label: 'Priority', hint: 'SSVC patch queue', keywords: 'ssvc epss patch queue act attend remediation 8' },
   { to: '/vendors', label: 'Vendors', hint: 'Who keeps getting exploited', keywords: 'scorecard leaderboard trend 9' },
   { to: '/tv', label: 'SOC wall / TV mode', hint: 'Fullscreen auto-cycling wall display', keywords: 'tv wall kiosk soc fullscreen display noc' },
+  { to: '/deps', label: 'Dependency Scan', hint: 'Lockfile / SBOM → OSV + KEV + EPSS', keywords: 'deps dependencies sbom lockfile package-lock requirements cargo go.sum osv supply chain' },
   { to: '/recon', label: 'Exposure Scan', hint: 'Your domain as an attacker sees it', keywords: 'recon domain subdomain ct dns spf dmarc headers attack surface' },
 ];
 
