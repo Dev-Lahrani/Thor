@@ -308,8 +308,10 @@ Thor runs entirely client-side on **free, no-API-key-required** feeds:
 | [FIRST EPSS](https://www.first.org/epss/) | Exploit probability per CVE | 6 h |
 | [ipwho.is](https://ipwho.is/) | IOC geolocation | 7-day localStorage |
 
-Feeds without CORS headers (CISA KEV, Feodo) are fetched through a public read
-relay with a direct-fetch fallback, and a per-feed status banner tells you when
+Feeds without CORS headers (CISA KEV, Feodo) are fetched from a same-origin
+proxy when one is available (the Vite dev/preview server, or the Cloudflare
+Pages Functions in `functions/feeds/`), otherwise through a public read relay
+with a direct-fetch fallback, and a per-feed status banner tells you when
 something is degraded. No data ever leaves your browser.
 
 > ℹ️ KEV and recent-CVE map markers use deterministic hash-scatter positions

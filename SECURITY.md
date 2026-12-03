@@ -78,6 +78,12 @@ the same-origin `/feeds/kev` and `/feeds/feodo` proxies (as `vite preview`
 does) — the app tries those first — and/or switch off **Settings → Privacy →
 Use public CORS relay**, after which Thor never contacts the relay.
 
+On **Cloudflare Pages** this is built in: `functions/feeds/` holds Pages
+Functions that serve both feeds same-origin. They fetch only their fixed
+upstream URL (nothing from the request is forwarded, so they are not an open
+proxy), cap the body at 8 MB and edge-cache it for an hour. Build command
+`npm run build`, output directory `dist`; `.node-version` pins Node.
+
 ## What to expect
 
 - **Acknowledgment** within 72 hours

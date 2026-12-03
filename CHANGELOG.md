@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.3] - 2026-12-03
+
+### Added
+- **Cloudflare Pages deployment**: `functions/feeds/kev.js` and
+  `functions/feeds/feodo.js` serve the CISA KEV and Feodo feeds same-origin,
+  so production no longer needs the public r.jina.ai relay. Fixed upstream
+  URLs only, 8 MB cap, 1 h edge cache. `.node-version` pins the build's Node.
+
 ## [3.5.2] - 2026-12-01
 
 ### Security
