@@ -30,6 +30,9 @@ export async function proxyFeed(upstream) {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'public, max-age=900',
       'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
+      'x-robots-tag': 'noindex',
+      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
     },
   });
 }
@@ -37,6 +40,6 @@ export async function proxyFeed(upstream) {
 function error(status, message) {
   return new Response(JSON.stringify({ error: message }), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
   });
 }

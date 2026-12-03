@@ -22,6 +22,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     them with the live CISA KEV catalog, ransomware use included. One click
     adds a product to Stack Watch.
   - **Copy report** as Markdown.
+- `/.well-known/security.txt` (RFC 9116) pointing to private vulnerability
+  reporting.
+
+### Security
+- **react-router / react-router-dom 7.18.7** and **cross-spawn 7.1.2**: fix
+  npm audit findings (1 critical, 2 high) that were failing CI.
+- Exposure Scan refuses to contact a target whose A/AAAA records are not
+  public (RFC 1918, loopback, link-local, CGNAT, ULA, documentation ranges):
+  SSRF defence in depth on top of the edge's own isolation.
+- Functions now send their own hardening headers (CSP `default-src 'none'`,
+  CORP same-origin, nosniff, noindex), since `_headers` doesn't apply to them.
+  Static responses add `Cross-Origin-Resource-Policy` and long immutable
+  caching for hashed assets.
 - Backend: `functions/api/recon.js` (Cloudflare Pages Function). Strict
   public-hostname validation, fixed upstreams only, one GET to the target
   without following redirects or reading the body, 1 h edge cache per domain.

@@ -4,7 +4,7 @@ import {
   fingerprint, gradeDns, gradeHeaders, letter, matchKev, normalizeDomain, reconMarkdown,
   type ReconDns, type ReconHttp, type ReconResult,
 } from './recon';
-import { normalizeDomain as fnNormalize } from '../../functions/api/recon.js';
+import { isPublicIp, normalizeDomain as fnNormalize } from '../../functions/api/recon.js';
 
 const kev = (cveID: string, vendorProject: string, product: string, rw = false, dateAdded = '2026-01-01'): KevEntry => ({
   cveID, vendorProject, product, vulnerabilityName: `${vendorProject} ${product} bug`, dateAdded,
@@ -145,4 +145,13 @@ describe('reconMarkdown', () => {
     expect(md).toContain('unavailable (crt.sh 503)');
     expect(md).toContain('Nothing fingerprinted');
   });
+});
+
+describe('isPublicIp (Pages Function SSRF guard)', () => {
+  it.each(['8.8.8.8', '1.1.1.1', '172.67.144.28', '2606:4700::6810:1', '::ffff:8.8.8.8'])('allows %s', ip => expect(isPublicIp(ip)).toBe(true));
+  it.each([
+    '10.0.0.1', '127.0.0.1', '0.0.0.0', '169.254.169.254', '172.16.0.1', '172.31.255.255', '192.168.1.1',
+    '100.64.0.1', '192.0.2.10', '198.51.100.1', '203.0.113.5', '198.18.0.1', '224.0.0.1', '255.255.255.255',
+    '256.1.1.1', '::1', '::', 'fd00::1', 'fe80::1', 'ff02::1', '2001:db8::1', '::ffff:10.0.0.1', 'not-an-ip',
+  ])('blocks %s', ip => expect(isPublicIp(ip)).toBe(false));
 });

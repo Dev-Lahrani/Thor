@@ -117,6 +117,41 @@ async function scanHttp(domain) {
   return { status: res.status, headers, cookies };
 }
 
+// Defence in depth against SSRF via DNS: the edge can't reach private
+// networks anyway, but never point the single GET at an address that isn't
+// public (RFC 1918, loopback, link-local, CGNAT, ULA, documentation, …).
+export function isPublicIp(ip) {
+  if (typeof ip !== 'string') return false;
+  const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    if (v4.slice(1).some(o => Number(o) > 255)) return false;
+    if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false; // CGNAT
+    if (a === 169 && b === 254) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (ip.startsWith('192.0.0.') || ip.startsWith('192.0.2.')) return false;
+    if (ip.startsWith('198.18.') || ip.startsWith('198.19.') || ip.startsWith('198.51.100.') || ip.startsWith('203.0.113.')) return false;
+    return true;
+  }
+  const v6 = ip.toLowerCase();
+  if (!v6.includes(':')) return false;
+  if (v6 === '::' || v6 === '::1') return false;
+  if (/^(fc|fd)/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith('ff') || v6.startsWith('2001:db8')) return false;
+  if (v6.startsWith('::ffff:')) return isPublicIp(v6.slice(7));
+  return true;
+}
+
+async function scanHttpChecked(domain, dnsPromise) {
+  const dns = await dnsPromise;
+  const addrs = [...dns.a, ...dns.aaaa];
+  if (!addrs.length) throw new Error('No A/AAAA record');
+  const bad = addrs.find(ip => !isPublicIp(ip));
+  if (bad) throw new Error(`Resolves to a non-public address (${bad}); not contacted`);
+  return scanHttp(domain);
+}
+
 function settle(p) {
   return p.then(data => ({ ok: true, data }), err => ({ ok: false, error: String(err?.message || err).slice(0, 200) }));
 }
@@ -124,7 +159,16 @@ function settle(p) {
 function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', ...extra },
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      // _headers does not apply to Functions, so set the hardening here
+      'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
+      'referrer-policy': 'no-referrer',
+      'x-robots-tag': 'noindex',
+      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+      ...extra,
+    },
   });
 }
 
@@ -140,7 +184,8 @@ export async function onRequestGet({ request }) {
     if (hit) return hit;
   }
 
-  const [ct, dns, http] = await Promise.all([settle(scanCt(domain)), settle(scanDns(domain)), settle(scanHttp(domain))]);
+  const dnsP = scanDns(domain);
+  const [ct, dns, http] = await Promise.all([settle(scanCt(domain)), settle(dnsP), settle(scanHttpChecked(domain, dnsP))]);
   // Only complete results are cached: crt.sh is often slow, and a cached
   // timeout would stop the user from simply retrying a minute later.
   const complete = ct.ok && dns.ok;
