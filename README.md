@@ -14,7 +14,7 @@ style interface. No API keys. No accounts. No telemetry.
 [![CI](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Tests](https://img.shields.io/badge/tests-237%20passing-success)](#-development)
+[![Tests](https://img.shields.io/badge/tests-286%20passing-success)](#-development)
 [![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
