@@ -27,6 +27,7 @@ const PAGES: Array<{ to: string; label: string; hint: string; keywords: string }
   { to: '/priority', label: 'Priority', hint: 'SSVC patch queue', keywords: 'ssvc epss patch queue act attend remediation 8' },
   { to: '/vendors', label: 'Vendors', hint: 'Who keeps getting exploited', keywords: 'scorecard leaderboard trend 9' },
   { to: '/tv', label: 'SOC wall / TV mode', hint: 'Fullscreen auto-cycling wall display', keywords: 'tv wall kiosk soc fullscreen display noc' },
+  { to: '/cve', label: 'CVE Dossier', hint: 'Everything about one CVE', keywords: 'cve dossier lookup nvd epss osv exploit patch' },
   { to: '/deps', label: 'Dependency Scan', hint: 'Lockfile / SBOM → OSV + KEV + EPSS', keywords: 'deps dependencies sbom lockfile package-lock requirements cargo go.sum osv supply chain' },
   { to: '/recon', label: 'Exposure Scan', hint: 'Your domain as an attacker sees it', keywords: 'recon domain subdomain ct dns spf dmarc headers attack surface' },
 ];
@@ -74,11 +75,11 @@ const Inner: React.FC<CommandPaletteProps> = ({ onClose, actions }) => {
         label: k.cveID,
         hint: `KEV · ${k.vendorProject} ${k.product}${k.knownRansomwareCampaignUse === 'Known' ? ' · ransomware' : ''}`,
         keywords: k.vulnerabilityName,
-        // Recent KEV is in the priority queue; older catalog entries go to NVD
+        // Recent KEV is in the priority queue; older catalog entries open the dossier
         run: () => {
           const ageDays = (Date.now() - Date.parse(k.dateAdded)) / 86_400_000;
           if (ageDays <= 180) navigate('/priority', { state: { query: k.cveID, open: k.cveID } });
-          else window.open(`https://nvd.nist.gov/vuln/detail/${k.cveID}`, '_blank', 'noopener');
+          else navigate(`/cve/${k.cveID}`);
         },
       });
     }
@@ -95,7 +96,17 @@ const Inner: React.FC<CommandPaletteProps> = ({ onClose, actions }) => {
     return out;
   }, [actions, cves, kevAll, iocs, navigate]);
 
-  const results = useMemo(() => searchPalette(entries, query, query.trim() ? 6 : 12), [entries, query]);
+  const results = useMemo(() => {
+    const found = searchPalette(entries, query, query.trim() ? 6 : 12);
+    // Any CVE id, even one Thor hasn't loaded, opens its dossier
+    const id = query.trim().toUpperCase();
+    if (!/^CVE-\d{4}-\d{4,7}$/.test(id)) return found;
+    const dossier: PaletteCommand = {
+      id: `dossier:${id}`, group: 'Vulnerabilities', label: `${id}: open dossier`,
+      hint: 'NVD + KEV + EPSS + OSV', keywords: id, run: () => navigate(`/cve/${id}`),
+    };
+    return [dossier, ...found.filter(r => r.id !== dossier.id)];
+  }, [entries, query, navigate]);
   const active = Math.min(cursor, Math.max(0, results.length - 1));
 
   useEffect(() => {

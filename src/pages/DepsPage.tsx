@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, FileUp, Loader2, Package, Skull } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useThreat } from '../context/ThreatContext';
 import { fetchDepsScan } from '../services/api';
 import { depLabel, depsMarkdown, parseDeps, rankDepVulns, type DepsResponse, type ParsedDeps, type RankedVuln } from '../utils/deps';
@@ -172,10 +173,12 @@ export const DepsPage: React.FC = () => {
                     <span className={`font-mono text-[10px] uppercase tracking-wide border rounded px-1.5 py-0.5 shrink-0 w-20 text-center ${TIER[r.tier].cls}`}>{TIER[r.tier].label}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <a href={`https://osv.dev/vulnerability/${encodeURIComponent(r.vuln.id)}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-accent hover:underline inline-flex items-center gap-1">
-                          {r.cves[0] ?? r.vuln.id}<ExternalLink className="w-3 h-3" />
+                        {r.cves[0] ? (
+                          <Link to={`/cve/${r.cves[0]}`} className="font-mono text-xs text-accent hover:underline">{r.cves[0]}</Link>
+                        ) : null}
+                        <a href={`https://osv.dev/vulnerability/${encodeURIComponent(r.vuln.id)}`} target="_blank" rel="noopener noreferrer" className={`font-mono text-xs hover:underline inline-flex items-center gap-1 ${r.cves[0] ? 'text-dim' : 'text-accent'}`}>
+                          {r.vuln.id}<ExternalLink className="w-3 h-3" />
                         </a>
-                        {r.cves[0] && <span className="font-mono text-[10.5px] text-dim">{r.vuln.id}</span>}
                         {r.vuln.severity && <span className="font-mono text-[10.5px] text-muted">{r.vuln.severity}</span>}
                         {r.epss !== undefined && <span className="font-mono text-[10.5px] text-muted">EPSS {(r.epss * 100).toFixed(1)}%</span>}
                         {r.kev?.knownRansomwareCampaignUse === 'Known' && <span className="font-mono text-[10px] text-crit border border-crit/50 rounded px-1">RANSOMWARE</span>}

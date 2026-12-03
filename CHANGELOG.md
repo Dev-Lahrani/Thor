@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.7.0] - 2026-12-03
 
 ### Added
+- **CVE Dossier** (`/cve/CVE-…`): one shareable page per CVE joining NVD
+  (CVSS, CWE, affected products, tagged references with exploits and patches
+  first), CISA KEV (required action, due date, ransomware), FIRST EPSS and
+  OSV.dev (affected open-source packages with fixed versions, via
+  `functions/api/osv.js`). Add affected products to Stack Watch in one click and
+  copy the dossier as Markdown. Typing any CVE id in the command palette opens
+  it, and Dependency Scan links to it.
 - **Dependency Scan** (`/deps`): drop a lockfile or SBOM (package-lock,
   package.json, requirements.txt, Pipfile.lock, go.sum/go.mod, Cargo.lock,
   Gemfile.lock, composer.lock, CycloneDX or SPDX JSON). Packages are parsed in

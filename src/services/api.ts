@@ -941,3 +941,25 @@ export async function fetchDepsScan(deps: import('../utils/deps').Dep[]): Promis
   }
   return body as import('../utils/deps').DepsResponse;
 }
+
+/** Raw NVD record for one CVE (normalised + the raw parts the dossier needs). */
+export async function fetchNvdCve(id: string): Promise<{ cve: CveRecord | null; references: unknown; configurations: unknown }> {
+  const res = await timedFetch(`${NVD_API}?cveId=${encodeURIComponent(id)}`);
+  if (!res.ok) throw new Error(`NVD HTTP ${res.status}${res.status === 403 || res.status === 429 ? ' (rate limited, retry in 30 s)' : ''}`);
+  const data = (await res.json()) as { vulnerabilities?: NvdCveItem[] };
+  const item = data.vulnerabilities?.[0];
+  if (!item) return { cve: null, references: [], configurations: [] };
+  const raw = item.cve as unknown as { references?: unknown; configurations?: unknown };
+  return { cve: normalizeNvdCve(item), references: raw?.references ?? [], configurations: raw?.configurations ?? [] };
+}
+
+export async function fetchOsvForCve(id: string): Promise<import('../utils/dossier').OsvAdvisory[]> {
+  try {
+    const res = await timedFetch(`/api/osv?id=${encodeURIComponent(id)}`, 25_000);
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return [];
+    const body = (await res.json()) as { advisories?: unknown };
+    return Array.isArray(body.advisories) ? (body.advisories as import('../utils/dossier').OsvAdvisory[]) : [];
+  } catch {
+    return [];
+  }
+}

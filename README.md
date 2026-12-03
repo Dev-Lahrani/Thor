@@ -14,7 +14,7 @@ style interface. No API keys. No accounts. No telemetry.
 [![CI](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-Lahrani/Thor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Tests](https://img.shields.io/badge/tests-286%20passing-success)](#-development)
+[![Tests](https://img.shields.io/badge/tests-293%20passing-success)](#-development)
 [![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
@@ -109,6 +109,9 @@ into a single live dashboard you can run in 30 seconds:
   gives a Markdown write-up.
 - Runs as a Cloudflare Pages Function (`functions/api/recon.js`). On other
   static hosts the page explains that the backend isn't available.
+
+### 🗂️ CVE Dossier (`/cve/CVE-…`)
+Everything about one CVE on one shareable page: CVSS and CWE from NVD, whether it's **exploited in the wild** (CISA KEV, ransomware use, the BOD 22-01 due date), how likely it is to be exploited (EPSS percentile), affected products (one click adds them to Stack Watch), affected open-source packages and their **fixed versions** (OSV.dev), and references with exploits and patches listed first. Type any CVE id into the command palette (`Ctrl K`) to jump straight there. Example: [CVE-2021-44228](https://thor.packetghost.tech/cve/CVE-2021-44228).
 
 ### 📦 Dependency Scan (`/deps`)
 Drop a `package-lock.json`, `requirements.txt`, `go.sum`, `Cargo.lock`, `Gemfile.lock`, `composer.lock`, `Pipfile.lock` or a CycloneDX/SPDX SBOM onto the page. Thor checks every package against [OSV.dev](https://osv.dev), then ranks the results the way an attacker would pick them: **exploited in the wild (CISA KEV) first, then likely next (EPSS)**, then severity, each with the version to upgrade to. A scanner tells you that you have 80 CVEs; Thor tells you which 2 are being used against people right now. The file is parsed in your browser and only package names and versions are sent.
